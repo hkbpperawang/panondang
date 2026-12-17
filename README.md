@@ -36,7 +36,7 @@ tidak mengunci gereja pada langganan atau server pusat.
 
 ## Status
 
-Alpha 0.2 sedang dibangun dengan **Tauri 2 + Rust**, target pertama Windows,
+Alpha 0.2.1 sedang dibangun dengan **Tauri 2 + Rust**, target pertama Windows,
 dengan schedule, database offline, grid slide, media, input kamera, serta dua jendela terpisah untuk operator dan output proyektor. Alpha ini
 untuk pilot dan pengujian operator; belum untuk diandalkan sendirian pada
 ibadah Minggu.
@@ -47,8 +47,9 @@ ibadah Minggu.
 - [Arsitektur data](docs/ARCHITECTURE.md) — katalog default read-only dan edit lokal.
 - [Roadmap](docs/ROADMAP.md) — tahapan dari prototipe sampai rilis publik.
 - [Hak atas isi](docs/CONTENT-RIGHTS.md) — aturan lirik, Alkitab, dan paket data.
+- [Update aplikasi](docs/UPDATE.md) — cek, unduh, dan pasang versi baru dari dalam Panondang.
 - [Katalog lagu](docs/KATALOG-LAGU.md) — paket BN, BE, dan KJ dari sumber lirik, diimpor sekali lalu offline.
-- [Alpha 0.2](docs/ALPHA.md) — fitur, cara menjalankan, build Windows, dan daftar uji pilot.
+- [Alpha 0.2.1](docs/ALPHA.md) — fitur, cara menjalankan, build Windows, dan daftar uji pilot.
 - [Kontribusi](CONTRIBUTING.md) — cara ikut mengembangkan.
 
 ## Lisensi

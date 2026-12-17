@@ -3,6 +3,8 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
+#[cfg(desktop)]
+use tauri_plugin_updater::UpdaterExt;
 
 #[derive(Default)]
 struct LiveStore(Mutex<Option<LiveState>>);
@@ -146,10 +148,68 @@ fn get_live(store: State<'_, LiveStore>) -> Result<Option<LiveState>, String> {
     Ok(current.clone())
 }
 
+
+/// Cek update Panondang dari endpoint rilis publik.
+///
+/// Mengembalikan versi baru bila tersedia, atau `None` bila sudah terbaru.
+/// Unduhan diverifikasi tanda tangannya oleh plugin updater sebelum dipasang.
+#[cfg(desktop)]
+#[tauri::command]
+async fn check_update(app: AppHandle) -> Result<Option<String>, String> {
+    let updater = app
+        .updater()
+        .map_err(|error| format!("Updater tidak dapat disiapkan: {error}"))?;
+    let update = updater
+        .check()
+        .await
+        .map_err(|error| format!("Cek update gagal: {error}"))?;
+    Ok(update.map(|update| update.version))
+}
+
+#[cfg(not(desktop))]
+#[tauri::command]
+async fn check_update(_app: AppHandle) -> Result<Option<String>, String> {
+    Ok(None)
+}
+
+/// Unduh dan pasang update terbaru, lalu restart aplikasi.
+#[cfg(desktop)]
+#[tauri::command]
+async fn install_update(app: AppHandle) -> Result<String, String> {
+    let updater = app
+        .updater()
+        .map_err(|error| format!("Updater tidak dapat disiapkan: {error}"))?;
+    let update = updater
+        .check()
+        .await
+        .map_err(|error| format!("Cek update gagal: {error}"))?
+        .ok_or_else(|| "Panondang sudah versi terbaru".to_string())?;
+    let version = update.version.clone();
+    update
+        .download_and_install(|_, _| {}, || {})
+        .await
+        .map_err(|error| format!("Update gagal dipasang: {error}"))?;
+    app.restart();
+    #[allow(unreachable_code)]
+    Ok(version)
+}
+
+#[cfg(not(desktop))]
+#[tauri::command]
+async fn install_update(_app: AppHandle) -> Result<String, String> {
+    Err("Update dalam aplikasi hanya untuk desktop".to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
-        .manage(LiveStore::default())
+    let mut builder = tauri::Builder::default()
+        .plugin(tauri_plugin_process::init())
+        .manage(LiveStore::default());
+    #[cfg(desktop)]
+    {
+        builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    }
+    builder
         .invoke_handler(tauri::generate_handler![
             load_state,
             save_state,
@@ -157,7 +217,9 @@ pub fn run() {
             save_catalogue,
             open_output,
             publish_live,
-            get_live
+            get_live,
+            check_update,
+            install_update
         ])
         .run(tauri::generate_context!())
         .expect("Panondang gagal dijalankan");

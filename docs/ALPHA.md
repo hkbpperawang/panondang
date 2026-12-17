@@ -1,4 +1,4 @@
-# Panondang Alpha 0.2
+# Panondang Alpha 0.2.1
 
 Alpha untuk menguji alur operator, database offline, schedule, media, input
 kamera, dan output proyektor. Belum untuk diandalkan sendirian pada ibadah
@@ -33,6 +33,7 @@ dan akan disesuaikan lagi berdasarkan kebutuhan operator.
 - Tema warna dan ukuran huruf.
 - Penyimpanan lokal otomatis di PC gereja.
 - Backup dan impor state dalam berkas JSON.
+- Tombol **Cek Update** untuk update dari dalam aplikasi setelah jalur rilis publik aktif.
 - Inti Rust terpisah untuk model schedule, navigasi, validasi, katalog, dan
   override lokal.
 

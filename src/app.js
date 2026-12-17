@@ -901,6 +901,38 @@ function bindActions() {
     }
   });
 
+  $("checkUpdate").addEventListener("click", async () => {
+    if (!invoke) {
+      els.saveStatus.textContent = "Update hanya di aplikasi desktop";
+      return;
+    }
+    const button = $("checkUpdate");
+    button.disabled = true;
+    els.saveStatus.textContent = "Mengecek update…";
+    try {
+      const version = await invoke("check_update");
+      if (!version) {
+        els.saveStatus.textContent = "Panondang sudah versi terbaru";
+        return;
+      }
+      const approved = window.confirm(
+        `Panondang ${version} tersedia. Unduh dan pasang sekarang? Aplikasi akan restart.`
+      );
+      if (!approved) {
+        els.saveStatus.textContent = `Update ${version} tersedia`;
+        return;
+      }
+      els.saveStatus.textContent = `Mengunduh update ${version}…`;
+      await saveNow();
+      await invoke("install_update");
+    } catch (error) {
+      console.error(error);
+      els.saveStatus.textContent = "Cek update gagal / rilis belum tersedia";
+    } finally {
+      button.disabled = false;
+    }
+  });
+
   $("backup").addEventListener("click", () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
