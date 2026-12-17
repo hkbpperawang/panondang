@@ -1,27 +1,61 @@
-# Panondang Alpha 0.1
+# Panondang Alpha 0.2
 
-Alpha pertama untuk menguji alur operator dan output proyektor. Belum untuk
-diandalkan sendirian pada ibadah Minggu; software lama tetap menjadi cadangan
-selama masa pilot.
+Alpha untuk menguji alur operator, database offline, schedule, media, input
+kamera, dan output proyektor. Belum untuk diandalkan sendirian pada ibadah
+Minggu; software lama tetap menjadi cadangan selama masa pilot.
+
+Antarmuka awal mengikuti pola kerja yang familiar bagi operator EasyWorship
+dan ProPresenter: schedule di kiri, grid slide di tengah, preview/live di
+kanan, database/media di bawah. Desain, aset, dan kode Panondang tetap asli
+dan akan disesuaikan lagi berdasarkan kebutuhan operator.
 
 ## Yang sudah ada
 
 - Jendela operator dan jendela output terpisah.
-- Urutan ibadah, pencarian item, tambah/hapus item, dan ubah urutan.
-- Slide/bait per item, tambah/hapus slide, dan editor isi.
+- Schedule/playlist di kiri, grid slide/bait di tengah, preview dan live di
+  kanan, database/media di bawah.
+- Database offline berkelompok: nyanyian, kitab, background, dan musik.
+- Grup database baru dapat ditambah, misalnya kidung lain, terjemahan kitab
+  lain, atau kelompok background lain.
+- Isi database lokal dapat ditambah, diedit, dan dihapus.
+- Katalog lagu BN, BE, dan KJ: impor paket sekali, cari nomor/judul offline,
+  pilih bait/refrain, lalu tambahkan ke schedule.
+- Item schedule yang berasal dari database tetap terhubung ke database.
+- Bait/slide schedule dapat diaktifkan atau dimatikan tanpa menghapusnya.
+- Edit slide di schedule menjadi override lokal dan tidak mengubah database.
+- Edit database memengaruhi schedule yang terhubung, kecuali bagian yang
+  sudah dioverride di schedule.
+- Background gambar/video dan musik/audio dapat diimpor ke database lokal.
+- Input kamera untuk HDMI capture card serta kamera USB/mobile yang tampil
+  sebagai webcam, dengan preview operator dan tampil ke output.
 - Preview, live, layar hitam, logo gereja, sebelumnya, dan berikutnya.
 - Shortcut keyboard untuk operator dan clicker.
 - Tema warna dan ukuran huruf.
 - Penyimpanan lokal otomatis di PC gereja.
 - Backup dan impor state dalam berkas JSON.
-- Katalog lagu BN, BE, dan KJ: impor paket sekali, cari nomor/judul offline, pilih bait/refrain, lalu tambahkan ke urutan.
-- Inti Rust terpisah untuk model schedule, navigasi, validasi, dan override lokal.
+- Inti Rust terpisah untuk model schedule, navigasi, validasi, katalog, dan
+  override lokal.
+
+## Model data
+
+Online hanya dipakai untuk mengunduh paket katalog ke offline. Setelah
+diunduh/diimpor, database, schedule, media, dan editan gereja tersimpan lokal
+dan dapat dipakai tanpa internet.
+
+Schedule menyimpan rujukan ke database, pilihan bait/slide aktif, dan override
+lokal bila operator mengeditnya. Karena itu:
+
+- mengubah database memperbarui schedule yang terhubung;
+- mengedit schedule tidak mengubah database;
+- bait yang tidak dinyanyikan cukup dimatikan;
+- tombol **Reset ke Database** menghapus override schedule.
 
 ## Yang belum ada
 
-- Database SQLite final dan paket katalog online.
-- Lirik dan Alkitab bawaan di installer; katalog lagu saat ini diimpor sebagai paket lokal.
-- Gambar/video background dan slide media.
+- Database SQLite final dan unduhan katalog online langsung dari aplikasi.
+- Paket kitab bawaan dan hak distribusi lirik/terjemahan final.
+- Penyimpanan media besar di folder khusus; alpha ini membatasi impor media
+  sampai 25 MB per berkas.
 - Impor PowerPoint/PDF.
 - Stage display, NDI, OBS, remote HP, dan sinkronisasi.
 - Installer bertanda tangan digital.
@@ -69,10 +103,17 @@ npx tauri build --bundles nsis,msi
 - [ ] Aplikasi terbuka tanpa internet.
 - [ ] Tombol **Buka Output** membuka jendela kedua.
 - [ ] Jendela output dapat dipindah ke proyektor dan dibuat layar penuh.
+- [ ] Klik item schedule menampilkan grid bait/slide di tengah.
+- [ ] Bait yang dimatikan dilewati tombol berikutnya.
+- [ ] Edit schedule tidak mengubah database.
+- [ ] Edit database mengubah schedule yang terhubung.
+- [ ] Background gambar/video tampil di output.
+- [ ] Musik dari database dapat diputar operator.
+- [ ] HDMI capture/kamera USB tampil di preview dan output.
 - [ ] Preview tidak mengubah live sebelum tombol **TAMPILKAN** ditekan.
 - [ ] Klik dua kali slide langsung menampilkannya.
 - [ ] Spasi, panah, Enter, B, dan L bekerja.
-- [ ] Edit lagu/slide tetap ada setelah aplikasi ditutup dan dibuka lagi.
+- [ ] Edit tetap ada setelah aplikasi ditutup dan dibuka lagi.
 - [ ] Backup dapat diimpor kembali.
 - [ ] Huruf terbaca dari bangku paling belakang.
-- [ ] Operator pemula dapat menjalankan urutan tanpa dibantu.
+- [ ] Operator pemula dapat menjalankan schedule tanpa dibantu.

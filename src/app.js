@@ -4,7 +4,63 @@ const tauri = window.__TAURI__;
 const invoke = tauri?.core?.invoke;
 const channel = "BroadcastChannel" in window ? new BroadcastChannel("panondang-live") : null;
 
+const uid = (prefix = "item") =>
+  `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
+function sampleDatabase() {
+  return {
+    groups: [
+      {
+        id: "nyanyian-lokal",
+        name: "Nyanyian Lokal",
+        kind: "nyanyian",
+        items: [
+          {
+            id: "lagu-contoh-lokal",
+            title: "Nyanyian Contoh Lokal",
+            subtitle: "Tambahkan lagu gereja sendiri di sini",
+            slides: [
+              { label: "Bait 1", text: "[Lirik bait 1 tampil di sini]" },
+              { label: "Bait 2", text: "[Lirik bait 2 tampil di sini]" },
+              { label: "Refrain", text: "[Refrain tampil di sini]" }
+            ]
+          }
+        ]
+      },
+      {
+        id: "kitab",
+        name: "Kitab",
+        kind: "kitab",
+        items: [
+          {
+            id: "bacaan-contoh",
+            title: "Bacaan Contoh",
+            subtitle: "Tambahkan perikop atau ayat pilihan",
+            slides: [
+              { label: "Bagian 1", text: "[Isi ayat bagian pertama tampil di sini]" },
+              { label: "Bagian 2", text: "[Isi ayat bagian kedua tampil di sini]" }
+            ]
+          }
+        ]
+      },
+      {
+        id: "background",
+        name: "Background",
+        kind: "background",
+        items: []
+      },
+      {
+        id: "musik",
+        name: "Musik",
+        kind: "musik",
+        items: []
+      }
+    ]
+  };
+}
+
 const sampleState = () => ({
+  version: 2,
   schedule: {
     name: "Ibadah Minggu",
     items: [
@@ -19,21 +75,14 @@ const sampleState = () => ({
       },
       {
         id: "lagu-contoh",
-        kind: "Lagu • Koleksi contoh",
-        title: "Nyanyian Contoh",
+        kind: "Nyanyian Lokal",
+        title: "Nyanyian Contoh Lokal",
+        source: { type: "database", groupId: "nyanyian-lokal", itemId: "lagu-contoh-lokal" },
+        selectedSlideIndexes: [0, 1, 2],
         slides: [
-          { label: "Bait 1", text: "[Lirik bait 1 tampil di sini]\nHuruf besar, terbaca dari belakang" },
+          { label: "Bait 1", text: "[Lirik bait 1 tampil di sini]" },
           { label: "Bait 2", text: "[Lirik bait 2 tampil di sini]" },
           { label: "Refrain", text: "[Refrain tampil di sini]" }
-        ]
-      },
-      {
-        id: "bacaan",
-        kind: "Bacaan Alkitab",
-        title: "Bacaan Contoh",
-        slides: [
-          { label: "Bagian 1", text: "[Isi ayat bagian pertama tampil di sini]" },
-          { label: "Bagian 2", text: "[Isi ayat bagian kedua tampil di sini]" }
         ]
       },
       {
@@ -49,18 +98,14 @@ const sampleState = () => ({
         id: "pengumuman",
         kind: "Pengumuman",
         title: "Pengumuman Gereja",
-        slides: [
-          { label: "Pengumuman 1", text: "[Pengumuman pertama tampil di sini]" }
-        ]
+        slides: [{ label: "Pengumuman 1", text: "[Pengumuman pertama tampil di sini]" }]
       }
     ]
   },
-  settings: {
-    churchName: "",
-    theme: "navy",
-    fontScale: 100
-  },
+  database: sampleDatabase(),
+  settings: { churchName: "", theme: "navy", fontScale: 100 },
   selected: { item: 1, slide: 0 },
+  selectedGroupId: "nyanyian-lokal",
   live: null
 });
 
@@ -68,6 +113,7 @@ let state = sampleState();
 let saveTimer = null;
 let catalogue = null;
 let selectedCatalogue = null;
+let inputStream = null;
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -77,32 +123,100 @@ const els = {
   fontScale: $("fontScale"),
   search: $("search"),
   scheduleList: $("scheduleList"),
-  slideList: $("slideList"),
+  groupList: $("groupList"),
+  stageKind: $("stageKind"),
+  stageTitle: $("stageTitle"),
+  stageMeta: $("stageMeta"),
+  slideGrid: $("slideGrid"),
   itemKind: $("itemKind"),
   itemTitle: $("itemTitle"),
   slideLabel: $("slideLabel"),
   slideText: $("slideText"),
+  overrideBadge: $("overrideBadge"),
   preview: $("preview"),
   live: $("live"),
   saveStatus: $("saveStatus"),
+  databaseSearch: $("databaseSearch"),
+  databaseStrip: $("databaseStrip"),
+  mediaMeta: $("mediaMeta"),
   catalogueModal: $("catalogueModal"),
   catalogueStatus: $("catalogueStatus"),
   catalogueCollection: $("catalogueCollection"),
   catalogueSearch: $("catalogueSearch"),
   catalogueResults: $("catalogueResults"),
-  catalogueDetail: $("catalogueDetail")
+  catalogueDetail: $("catalogueDetail"),
+  inputDevice: $("inputDevice"),
+  inputPreview: $("inputPreview"),
+  audioPlayer: $("audioPlayer"),
+  audioTitle: $("audioTitle")
 };
 
-function uid() {
-  return `item-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+function migrateState(parsed) {
+  const base = sampleState();
+  const migrated = { ...base, ...parsed, version: 2 };
+  migrated.settings = { ...base.settings, ...(parsed.settings || {}) };
+  migrated.selected = { ...base.selected, ...(parsed.selected || {}) };
+  if (!migrated.database?.groups?.length) migrated.database = sampleDatabase();
+  if (!migrated.selectedGroupId) migrated.selectedGroupId = migrated.database.groups[0].id;
+  return migrated;
 }
 
 function currentItem() {
   return state.schedule.items[state.selected.item];
 }
 
-function currentSlide() {
-  return currentItem()?.slides[state.selected.slide];
+function findCatalogueSong(collectionId, songId) {
+  const collection = catalogue?.collections?.find((item) => item.id === collectionId);
+  const song = collection?.songs?.find((item) => item.id === songId);
+  return collection && song ? { collection, song } : null;
+}
+
+function findDatabaseItem(groupId, itemId) {
+  const group = state.database.groups.find((item) => item.id === groupId);
+  const item = group?.items?.find((entry) => entry.id === itemId);
+  return group && item ? { group, item } : null;
+}
+
+function verseLabel(verse, index) {
+  if (verse.type === "reff" || verse.type === "refrain") return "Refrain";
+  if (verse.label) return String(verse.label).replace(/:$/, "");
+  if (verse.number) return `Bait ${verse.number}`;
+  return `Bagian ${index + 1}`;
+}
+
+function sourceSlides(item) {
+  if (item?.source?.type === "catalogue") {
+    const found = findCatalogueSong(item.source.collectionId, item.source.songId);
+    if (found) {
+      return found.song.verses.map((verse, index) => ({
+        label: verseLabel(verse, index),
+        text: verse.lines.join("\n")
+      }));
+    }
+  }
+  if (item?.source?.type === "database") {
+    const found = findDatabaseItem(item.source.groupId, item.source.itemId);
+    if (found) return found.item.slides.map((slide) => ({ ...slide }));
+  }
+  return (item?.slides || []).map((slide) => ({ ...slide }));
+}
+
+function includedIndexes(item) {
+  const total = sourceSlides(item).length;
+  const selected = Array.isArray(item.selectedSlideIndexes)
+    ? item.selectedSlideIndexes.filter((index) => index >= 0 && index < total)
+    : Array.from({ length: total }, (_, index) => index);
+  return selected.length ? [...new Set(selected)].sort((a, b) => a - b) : [0];
+}
+
+function effectiveSlides(item) {
+  const source = sourceSlides(item);
+  if (!Array.isArray(item.overrideSlides)) return source;
+  return source.map((slide, index) => ({ ...slide, ...(item.overrideSlides[index] || {}) }));
+}
+
+function effectiveSlide(item, index) {
+  return effectiveSlides(item)[index] || { label: "Slide", text: "" };
 }
 
 function clampSelection() {
@@ -118,35 +232,57 @@ function clampSelection() {
     Math.max(0, state.selected.item || 0),
     state.schedule.items.length - 1
   );
-  const item = currentItem();
-  if (!item.slides.length) item.slides.push({ label: "Slide 1", text: "Isi slide" });
-  state.selected.slide = Math.min(
-    Math.max(0, state.selected.slide || 0),
-    item.slides.length - 1
-  );
+  const total = sourceSlides(currentItem()).length || 1;
+  state.selected.slide = Math.min(Math.max(0, state.selected.slide || 0), total - 1);
+  if (!state.database.groups.some((group) => group.id === state.selectedGroupId)) {
+    state.selectedGroupId = state.database.groups[0]?.id;
+  }
 }
 
-function makeLive(mode = "slide") {
+function makeLive(mode = "slide", extra = {}) {
   const item = currentItem();
-  const slide = currentSlide();
+  const slide = effectiveSlide(item, state.selected.slide);
   return {
     mode,
     item_index: state.selected.item,
     slide_index: state.selected.slide,
     kind: item.kind,
     title: item.title,
-    label: slide.label,
-    text: slide.text,
+    label: slide.label || "",
+    text: slide.text || "",
     church_name: state.settings.churchName || "Gereja",
     theme: state.settings.theme,
-    font_scale: Number(state.settings.fontScale) || 100
+    font_scale: Number(state.settings.fontScale) || 100,
+    media_type: slide.mediaType || null,
+    media_data: slide.mediaData || null,
+    input_device_id: extra.inputDeviceId || null
   };
 }
 
 function paintScreen(element, live) {
-  element.className = `screen theme-${live.theme || "navy"}${live.mode === "black" ? " black" : ""}`;
+  element.className =
+    `screen theme-${live.theme || "navy"}` +
+    (live.mode === "black" ? " black" : "") +
+    (live.media_data ? " has-media" : "");
   element.style.setProperty("--font-scale", String((live.font_scale || 100) / 100));
   element.replaceChildren();
+
+  if (live.media_data && live.media_type?.startsWith("image/")) {
+    const image = document.createElement("img");
+    image.className = "media";
+    image.src = live.media_data;
+    image.alt = "";
+    element.append(image);
+  } else if (live.media_data && live.media_type?.startsWith("video/")) {
+    const video = document.createElement("video");
+    video.className = "media";
+    video.src = live.media_data;
+    video.autoplay = true;
+    video.loop = true;
+    video.muted = true;
+    video.playsInline = true;
+    element.append(video);
+  }
 
   const content = document.createElement("div");
   content.className = "content";
@@ -158,11 +294,13 @@ function paintScreen(element, live) {
   if (live.mode === "logo") {
     kind.textContent = live.church_name || "Gereja";
     body.textContent = "✦";
+  } else if (live.mode === "input") {
+    kind.textContent = "Input Kamera";
+    body.textContent = "●";
   } else {
     kind.textContent = [live.kind, live.title].filter(Boolean).join(" • ");
     body.textContent = live.text || "";
   }
-
   content.append(kind, body);
   element.append(content);
 }
@@ -170,26 +308,27 @@ function paintScreen(element, live) {
 function renderSchedule() {
   const query = els.search.value.trim().toLowerCase();
   els.scheduleList.replaceChildren();
-
   state.schedule.items.forEach((item, index) => {
     const haystack = `${item.kind} ${item.title}`.toLowerCase();
     if (query && !haystack.includes(query)) return;
-
     const button = document.createElement("button");
     button.type = "button";
     button.className = index === state.selected.item ? "active" : "";
-
     const kind = document.createElement("span");
     kind.className = "kind";
     kind.textContent = item.kind || "Item";
     const title = document.createElement("div");
     title.textContent = item.title || "Tanpa judul";
     const meta = document.createElement("small");
-    meta.textContent = `${item.slides.length} slide`;
-
+    const included = includedIndexes(item).length;
+    const total = sourceSlides(item).length;
+    meta.textContent =
+      `${included} dari ${total} slide aktif` +
+      (item.source ? " • database" : "") +
+      (item.overrideSlides ? " • override" : "");
     button.append(kind, title, meta);
     button.addEventListener("click", () => {
-      state.selected = { item: index, slide: 0 };
+      state.selected = { item: index, slide: includedIndexes(item)[0] || 0 };
       render();
       queueSave();
     });
@@ -197,53 +336,222 @@ function renderSchedule() {
   });
 }
 
-function renderSlides() {
-  const item = currentItem();
-  els.slideList.replaceChildren();
+function allDatabaseGroups() {
+  const catalogueGroups = (catalogue?.collections || []).map((collection) => ({
+    id: `catalogue:${collection.id}`,
+    name: `${collection.short} — ${collection.name}`,
+    kind: "nyanyian",
+    catalogueCollection: collection,
+    items: collection.songs.map((song) => ({
+      id: song.id,
+      title: `${collection.short} ${song.number} — ${song.title}`,
+      subtitle: `${song.verses.length} bait/bagian${song.key ? ` • ${song.key}` : ""}`,
+      catalogue: { collection, song }
+    }))
+  }));
+  return [...catalogueGroups, ...state.database.groups];
+}
 
-  item.slides.forEach((slide, index) => {
+function renderGroups() {
+  els.groupList.replaceChildren();
+  for (const group of allDatabaseGroups()) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = index === state.selected.slide ? "active" : "";
-
-    const label = document.createElement("strong");
-    label.textContent = slide.label || `Slide ${index + 1}`;
-    const preview = document.createElement("small");
-    preview.textContent = slide.text;
-
-    button.append(label, preview);
+    button.className = group.id === state.selectedGroupId ? "active" : "";
+    const kind = document.createElement("span");
+    kind.className = "kind";
+    kind.textContent = group.kind;
+    const title = document.createElement("div");
+    title.textContent = group.name;
+    const meta = document.createElement("small");
+    meta.textContent = `${group.items.length.toLocaleString("id-ID")} isi offline`;
+    button.append(kind, title, meta);
     button.addEventListener("click", () => {
+      state.selectedGroupId = group.id;
+      renderGroups();
+      renderDatabaseStrip();
+      queueSave();
+    });
+    els.groupList.append(button);
+  }
+}
+
+function renderStage() {
+  const item = currentItem();
+  const slides = effectiveSlides(item);
+  const included = new Set(includedIndexes(item));
+  els.stageKind.textContent = item.kind || "Schedule";
+  els.stageTitle.textContent = item.title || "Tanpa judul";
+  els.stageMeta.textContent =
+    `${included.size} dari ${slides.length} slide aktif. ` +
+    "Klik kartu untuk preview, klik dua kali untuk live, tombol ✓/× memilih bait yang dinyanyikan.";
+  els.slideGrid.replaceChildren();
+
+  slides.forEach((slide, index) => {
+    const card = document.createElement("div");
+    card.className =
+      "slide-card" +
+      (index === state.selected.slide ? " active" : "") +
+      (included.has(index) ? "" : " excluded");
+    card.tabIndex = 0;
+
+    const screen = document.createElement("div");
+    paintScreen(screen, {
+      ...makeLive("slide"),
+      slide_index: index,
+      label: slide.label || "",
+      text: slide.text || "",
+      media_type: slide.mediaType || null,
+      media_data: slide.mediaData || null
+    });
+
+    const foot = document.createElement("div");
+    foot.className = "slide-card-foot";
+    const label = document.createElement("strong");
+    label.textContent = `${index + 1}. ${slide.label || `Slide ${index + 1}`}`;
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "include-toggle";
+    toggle.textContent = included.has(index) ? "✓" : "×";
+    toggle.title = included.has(index) ? "Matikan bait ini" : "Aktifkan bait ini";
+    toggle.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const next = new Set(includedIndexes(item));
+      if (next.has(index)) {
+        if (next.size <= 1) return;
+        next.delete(index);
+      } else {
+        next.add(index);
+      }
+      item.selectedSlideIndexes = [...next].sort((a, b) => a - b);
       state.selected.slide = index;
       render();
       queueSave();
     });
-    button.addEventListener("dblclick", () => {
+    foot.append(label, toggle);
+    card.append(screen, foot);
+
+    card.addEventListener("click", () => {
+      state.selected.slide = index;
+      render();
+      queueSave();
+    });
+    card.addEventListener("dblclick", () => {
       state.selected.slide = index;
       render();
       publishLive("slide");
     });
-    els.slideList.append(button);
+    els.slideGrid.append(card);
   });
 }
 
 function renderEditor() {
   const item = currentItem();
-  const slide = currentSlide();
+  const slide = effectiveSlide(item, state.selected.slide);
   if (document.activeElement !== els.scheduleName) els.scheduleName.value = state.schedule.name;
   if (document.activeElement !== els.churchName) els.churchName.value = state.settings.churchName;
   els.theme.value = state.settings.theme;
   els.fontScale.value = state.settings.fontScale;
   if (document.activeElement !== els.itemKind) els.itemKind.value = item.kind;
   if (document.activeElement !== els.itemTitle) els.itemTitle.value = item.title;
-  if (document.activeElement !== els.slideLabel) els.slideLabel.value = slide.label;
-  if (document.activeElement !== els.slideText) els.slideText.value = slide.text;
+  if (document.activeElement !== els.slideLabel) els.slideLabel.value = slide.label || "";
+  if (document.activeElement !== els.slideText) els.slideText.value = slide.text || "";
+  const overridden = Array.isArray(item.overrideSlides);
+  els.overrideBadge.textContent = item.source
+    ? overridden
+      ? "Override schedule"
+      : "Terhubung database"
+    : "Item schedule lokal";
+  els.overrideBadge.className = `badge${overridden ? " override" : ""}`;
+  $("resetOverride").disabled = !overridden;
+}
+
+function databaseCard(group, entry) {
+  const card = document.createElement("div");
+  card.className = "database-card";
+  const main = document.createElement("button");
+  main.type = "button";
+  main.style.cssText = "border:0;background:transparent;padding:0;text-align:left;justify-content:flex-start;flex-direction:column;align-items:stretch;width:100%";
+
+  const thumb = document.createElement("div");
+  thumb.className = "thumb";
+  const firstSlide = entry.slides?.[0];
+  if (firstSlide?.mediaData && firstSlide.mediaType?.startsWith("image/")) {
+    const image = document.createElement("img");
+    image.src = firstSlide.mediaData;
+    image.alt = "";
+    thumb.append(image);
+  } else if (firstSlide?.mediaData && firstSlide.mediaType?.startsWith("video/")) {
+    const video = document.createElement("video");
+    video.src = firstSlide.mediaData;
+    video.muted = true;
+    thumb.append(video);
+  } else {
+    thumb.textContent =
+      group.kind === "musik" ? "♫" :
+      group.kind === "background" ? "▦" :
+      group.kind === "kitab" ? "✦" : "♪";
+  }
+  const title = document.createElement("strong");
+  title.textContent = entry.title;
+  const subtitle = document.createElement("small");
+  subtitle.textContent = entry.subtitle || `${entry.slides?.length || 0} slide`;
+  main.append(thumb, title, subtitle);
+  main.addEventListener("click", () => addDatabaseEntryToSchedule(group, entry));
+  card.append(main);
+
+  if (!entry.catalogue) {
+    const actions = document.createElement("div");
+    actions.className = "row-actions";
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.textContent = "Edit";
+    edit.addEventListener("click", () => editDatabaseEntry(group, entry));
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "danger";
+    remove.textContent = "Hapus";
+    remove.addEventListener("click", () => {
+      group.items = group.items.filter((item) => item.id !== entry.id);
+      render();
+      queueSave();
+    });
+    actions.append(edit, remove);
+    card.append(actions);
+  }
+  return card;
+}
+
+function renderDatabaseStrip() {
+  const groups = allDatabaseGroups();
+  const group = groups.find((item) => item.id === state.selectedGroupId) || groups[0];
+  if (!group) return;
+  state.selectedGroupId = group.id;
+  const query = els.databaseSearch.value.trim().toLowerCase();
+  const entries = group.items
+    .filter((entry) => !query || `${entry.title} ${entry.subtitle || ""}`.toLowerCase().includes(query))
+    .slice(0, 80);
+  els.mediaMeta.textContent =
+    `${group.name} • ${group.items.length.toLocaleString("id-ID")} isi offline` +
+    (group.catalogueCollection ? " • klik lagu untuk memilih bait" : " • klik isi untuk menambah ke schedule");
+  els.databaseStrip.replaceChildren();
+  if (!entries.length) {
+    const hint = document.createElement("p");
+    hint.className = "hint";
+    hint.textContent = "Belum ada isi. Tambahkan isi database atau impor gambar/video/musik.";
+    els.databaseStrip.append(hint);
+    return;
+  }
+  for (const entry of entries) els.databaseStrip.append(databaseCard(group, entry));
 }
 
 function render() {
   clampSelection();
   renderSchedule();
-  renderSlides();
+  renderGroups();
+  renderStage();
   renderEditor();
+  renderDatabaseStrip();
   paintScreen(els.preview, makeLive("slide"));
   paintScreen(els.live, state.live || makeLive("slide"));
 }
@@ -252,11 +560,8 @@ async function saveNow() {
   els.saveStatus.textContent = "Menyimpan lokal…";
   const json = JSON.stringify(state);
   try {
-    if (invoke) {
-      await invoke("save_state", { stateJson: json });
-    } else {
-      localStorage.setItem("panondang-state", json);
-    }
+    if (invoke) await invoke("save_state", { stateJson: json });
+    else localStorage.setItem("panondang-state", json);
     els.saveStatus.textContent = "Tersimpan lokal";
   } catch (error) {
     console.error(error);
@@ -270,11 +575,15 @@ function queueSave() {
   saveTimer = window.setTimeout(saveNow, 350);
 }
 
-async function publishLive(mode = "slide") {
-  state.live = makeLive(mode);
+async function publishLive(mode = "slide", extra = {}) {
+  state.live = makeLive(mode, extra);
   paintScreen(els.live, state.live);
   channel?.postMessage(state.live);
-  localStorage.setItem("panondang-live", JSON.stringify(state.live));
+  try {
+    localStorage.setItem("panondang-live", JSON.stringify(state.live));
+  } catch (error) {
+    console.warn("Live state terlalu besar untuk localStorage", error);
+  }
   try {
     if (invoke) await invoke("publish_live", { live: state.live });
   } catch (error) {
@@ -284,17 +593,100 @@ async function publishLive(mode = "slide") {
 }
 
 function move(delta) {
-  const flat = state.schedule.items.flatMap((item, itemIndex) =>
-    item.slides.map((_, slideIndex) => [itemIndex, slideIndex])
-  );
+  const flat = [];
+  state.schedule.items.forEach((item, itemIndex) => {
+    for (const slideIndex of includedIndexes(item)) flat.push([itemIndex, slideIndex]);
+  });
   let position = flat.findIndex(
     ([itemIndex, slideIndex]) =>
       itemIndex === state.selected.item && slideIndex === state.selected.slide
   );
+  if (position < 0) position = 0;
   position = Math.min(flat.length - 1, Math.max(0, position + delta));
   [state.selected.item, state.selected.slide] = flat[position];
   render();
   publishLive("slide");
+}
+
+function ensureOverride(item) {
+  if (!Array.isArray(item.overrideSlides)) {
+    item.overrideSlides = effectiveSlides(item).map((slide) => ({ ...slide }));
+  }
+  return item.overrideSlides;
+}
+
+function addScheduleItem(item) {
+  state.schedule.items.splice(state.selected.item + 1, 0, item);
+  state.selected = {
+    item: state.selected.item + 1,
+    slide: includedIndexes(item)[0] || 0
+  };
+  render();
+  queueSave();
+}
+
+function addDatabaseEntryToSchedule(group, entry) {
+  if (entry.catalogue) {
+    selectedCatalogue = entry.catalogue;
+    els.catalogueModal.hidden = false;
+    renderCatalogueResults();
+    renderCatalogueDetail();
+    return;
+  }
+  if (group.kind === "musik") {
+    playAudio(entry);
+    return;
+  }
+  addScheduleItem({
+    id: uid(),
+    kind: group.name,
+    title: entry.title,
+    source: { type: "database", groupId: group.id, itemId: entry.id },
+    selectedSlideIndexes: entry.slides.map((_, index) => index),
+    slides: entry.slides.map((slide) => ({ ...slide }))
+  });
+}
+
+function parseSlidesText(text) {
+  const blocks = text.split(/\n\s*\n/).map((block) => block.trim()).filter(Boolean);
+  return blocks.map((block, index) => {
+    const lines = block.split("\n");
+    if (lines[0].startsWith("## ")) {
+      return { label: lines[0].slice(3).trim(), text: lines.slice(1).join("\n").trim() };
+    }
+    return { label: `Bagian ${index + 1}`, text: block };
+  });
+}
+
+function slidesToText(slides) {
+  return slides
+    .map((slide) => `## ${slide.label || "Bagian"}\n${slide.text || ""}`)
+    .join("\n\n");
+}
+
+function editDatabaseEntry(group, entry) {
+  const title = window.prompt("Judul database", entry.title);
+  if (title === null) return;
+  const subtitle = window.prompt("Keterangan database", entry.subtitle || "");
+  if (subtitle === null) return;
+  const text = window.prompt(
+    "Isi database. Pisahkan slide/bait dengan baris kosong. Awali label dengan ##.",
+    slidesToText(entry.slides)
+  );
+  if (text === null) return;
+  entry.title = title.trim() || entry.title;
+  entry.subtitle = subtitle.trim();
+  entry.slides = parseSlidesText(text);
+  render();
+  queueSave();
+}
+
+function playAudio(entry) {
+  const slide = entry.slides?.find((item) => item.mediaData);
+  if (!slide) return;
+  els.audioPlayer.src = slide.mediaData;
+  els.audioTitle.textContent = entry.title;
+  els.audioPlayer.play().catch((error) => console.error(error));
 }
 
 function bindEditor() {
@@ -318,26 +710,34 @@ function bindEditor() {
     publishLive(state.live?.mode || "slide");
   });
   els.search.addEventListener("input", renderSchedule);
+  els.databaseSearch.addEventListener("input", renderDatabaseStrip);
+
   els.itemKind.addEventListener("input", () => {
     currentItem().kind = els.itemKind.value;
     renderSchedule();
+    renderStage();
     paintScreen(els.preview, makeLive("slide"));
     queueSave();
   });
   els.itemTitle.addEventListener("input", () => {
     currentItem().title = els.itemTitle.value;
     renderSchedule();
+    renderStage();
     paintScreen(els.preview, makeLive("slide"));
     queueSave();
   });
   els.slideLabel.addEventListener("input", () => {
-    currentSlide().label = els.slideLabel.value;
-    renderSlides();
+    const item = currentItem();
+    ensureOverride(item)[state.selected.slide].label = els.slideLabel.value;
+    renderStage();
+    renderEditor();
     queueSave();
   });
   els.slideText.addEventListener("input", () => {
-    currentSlide().text = els.slideText.value;
-    renderSlides();
+    const item = currentItem();
+    ensureOverride(item)[state.selected.slide].text = els.slideText.value;
+    renderStage();
+    renderEditor();
     paintScreen(els.preview, makeLive("slide"));
     queueSave();
   });
@@ -345,28 +745,23 @@ function bindEditor() {
 
 function bindActions() {
   $("addItem").addEventListener("click", () => {
-    state.schedule.items.splice(state.selected.item + 1, 0, {
+    addScheduleItem({
       id: uid(),
       kind: "Item",
       title: "Item Baru",
       slides: [{ label: "Slide 1", text: "Isi slide" }]
     });
-    state.selected = { item: state.selected.item + 1, slide: 0 };
-    render();
-    queueSave();
     els.itemTitle.focus();
     els.itemTitle.select();
   });
-
   $("deleteItem").addEventListener("click", () => {
     if (state.schedule.items.length <= 1) return;
     state.schedule.items.splice(state.selected.item, 1);
     state.selected.item = Math.max(0, state.selected.item - 1);
-    state.selected.slide = 0;
+    state.selected.slide = includedIndexes(currentItem())[0] || 0;
     render();
     queueSave();
   });
-
   const moveItem = (delta) => {
     const from = state.selected.item;
     const to = from + delta;
@@ -382,24 +777,109 @@ function bindActions() {
 
   $("addSlide").addEventListener("click", () => {
     const item = currentItem();
-    item.slides.splice(state.selected.slide + 1, 0, {
-      label: `Slide ${item.slides.length + 1}`,
-      text: "Isi slide"
-    });
-    state.selected.slide += 1;
+    const override = ensureOverride(item);
+    override.push({ label: `Slide ${override.length + 1}`, text: "Isi slide" });
+    item.selectedSlideIndexes = [...includedIndexes(item), override.length - 1];
+    state.selected.slide = override.length - 1;
     render();
     queueSave();
     els.slideText.focus();
     els.slideText.select();
   });
-
   $("deleteSlide").addEventListener("click", () => {
     const item = currentItem();
-    if (item.slides.length <= 1) return;
-    item.slides.splice(state.selected.slide, 1);
+    const override = ensureOverride(item);
+    if (override.length <= 1) return;
+    override.splice(state.selected.slide, 1);
+    item.selectedSlideIndexes = includedIndexes(item)
+      .filter((index) => index !== state.selected.slide)
+      .map((index) => index > state.selected.slide ? index - 1 : index);
     state.selected.slide = Math.max(0, state.selected.slide - 1);
     render();
     queueSave();
+  });
+  $("resetOverride").addEventListener("click", () => {
+    delete currentItem().overrideSlides;
+    render();
+    queueSave();
+  });
+
+  $("addGroup").addEventListener("click", () => {
+    const name = window.prompt("Nama grup database baru, mis. NKB, PKJ, Alkitab TB, Background Natal");
+    if (!name?.trim()) return;
+    const kindAnswer = window.prompt(
+      "Jenis grup: nyanyian, kitab, background, atau musik",
+      "nyanyian"
+    );
+    const kind = ["nyanyian", "kitab", "background", "musik"].includes(kindAnswer?.trim().toLowerCase())
+      ? kindAnswer.trim().toLowerCase()
+      : "nyanyian";
+    const group = { id: uid("group"), name: name.trim(), kind, items: [] };
+    state.database.groups.push(group);
+    state.selectedGroupId = group.id;
+    render();
+    queueSave();
+  });
+
+  $("addDatabaseItem").addEventListener("click", () => {
+    let group = state.database.groups.find((item) => item.id === state.selectedGroupId);
+    if (!group) {
+      group = state.database.groups[0];
+      state.selectedGroupId = group.id;
+    }
+    const title = window.prompt(`Judul isi database ${group.name}`);
+    if (!title?.trim()) return;
+    const text = window.prompt(
+      "Isi slide/bait/ayat. Pisahkan dengan baris kosong. Awali label dengan ##.",
+      "## Bagian 1\nIsi tampil di sini"
+    );
+    if (text === null) return;
+    group.items.push({
+      id: uid("db"),
+      title: title.trim(),
+      subtitle: group.name,
+      slides: parseSlidesText(text)
+    });
+    render();
+    queueSave();
+  });
+
+  $("mediaFile").addEventListener("change", async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (file.size > 25 * 1024 * 1024) {
+      els.saveStatus.textContent = "Media lebih dari 25 MB belum didukung alpha";
+      event.target.value = "";
+      return;
+    }
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+    const isAudio = file.type.startsWith("audio/");
+    const groupKind = isAudio ? "musik" : "background";
+    let group = state.database.groups.find((item) => item.kind === groupKind);
+    if (!group) {
+      group = { id: uid("group"), name: isAudio ? "Musik" : "Background", kind: groupKind, items: [] };
+      state.database.groups.push(group);
+    }
+    group.items.push({
+      id: uid("media"),
+      title: file.name.replace(/\.[^.]+$/, ""),
+      subtitle: file.type,
+      slides: [{
+        label: isAudio ? "Musik" : "Background",
+        text: "",
+        mediaType: file.type,
+        mediaData: dataUrl
+      }]
+    });
+    state.selectedGroupId = group.id;
+    render();
+    queueSave();
+    event.target.value = "";
   });
 
   $("goLive").addEventListener("click", () => publishLive("slide"));
@@ -410,12 +890,11 @@ function bindActions() {
 
   $("openOutput").addEventListener("click", async () => {
     try {
-      if (invoke) {
-        await invoke("open_output");
-      } else {
-        window.open("output.html", "panondang-output", "width=1280,height=720");
-      }
-      await publishLive(state.live?.mode || "slide");
+      if (invoke) await invoke("open_output");
+      else window.open("output.html", "panondang-output", "width=1280,height=720");
+      await publishLive(state.live?.mode || "slide", {
+        inputDeviceId: state.live?.input_device_id || null
+      });
     } catch (error) {
       console.error(error);
       els.saveStatus.textContent = "Output gagal dibuka";
@@ -426,21 +905,18 @@ function bindActions() {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    const date = new Date().toISOString().slice(0, 10);
     link.href = url;
-    link.download = `panondang-backup-${date}.json`;
+    link.download = `panondang-backup-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     URL.revokeObjectURL(url);
   });
-
   $("importFile").addEventListener("change", async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
     try {
       const imported = JSON.parse(await file.text());
       if (!imported?.schedule?.items?.length) throw new Error("Format backup tidak dikenal");
-      state = imported;
-      clampSelection();
+      state = migrateState(imported);
       render();
       await saveNow();
       await publishLive(state.live?.mode || "slide");
@@ -452,31 +928,18 @@ function bindActions() {
     }
   });
 
-  $("resetSample").addEventListener("click", async () => {
-    state = sampleState();
-    render();
-    await saveNow();
-    await publishLive("slide");
-  });
-
   document.addEventListener("keydown", (event) => {
     const target = event.target;
     if (target.matches("input, textarea, select") || target.isContentEditable) return;
     if (event.code === "Space" || event.key === "ArrowRight") {
       event.preventDefault();
       move(1);
-    } else if (event.key === "ArrowLeft") {
-      move(-1);
-    } else if (event.key === "Enter") {
-      publishLive("slide");
-    } else if (event.key.toLowerCase() === "b") {
-      publishLive("black");
-    } else if (event.key.toLowerCase() === "l") {
-      publishLive("logo");
-    }
+    } else if (event.key === "ArrowLeft") move(-1);
+    else if (event.key === "Enter") publishLive("slide");
+    else if (event.key.toLowerCase() === "b") publishLive("black");
+    else if (event.key.toLowerCase() === "l") publishLive("logo");
   });
 }
-
 
 function catalogueSongCount() {
   return catalogue?.collections?.reduce(
@@ -493,12 +956,10 @@ function validateCatalogue(pack) {
     throw new Error("Paket katalog tidak berisi koleksi");
   }
   for (const collection of pack.collections) {
-    if (!Array.isArray(collection.songs)) {
-      throw new Error(`Koleksi ${collection.short || collection.id} tidak valid`);
-    }
+    if (!Array.isArray(collection.songs)) throw new Error("Koleksi katalog tidak valid");
     for (const song of collection.songs) {
       if (!song.number || !song.title || !Array.isArray(song.verses) || !song.verses.length) {
-        throw new Error(`Lagu ${collection.short} ${song.number || ""} tidak valid`);
+        throw new Error("Lagu katalog tidak valid");
       }
     }
   }
@@ -507,14 +968,15 @@ function validateCatalogue(pack) {
 function renderCatalogueStatus() {
   if (!catalogue) {
     els.catalogueStatus.textContent =
-      "Belum ada katalog. Impor paket BN, BE, dan KJ sekali, lalu pencarian bekerja offline.";
+      "Belum ada paket lagu. Impor paket BN, BE, dan KJ sekali, lalu pencarian bekerja offline.";
     return;
   }
   const parts = catalogue.collections.map(
     (collection) => `${collection.short} ${collection.songs.length}`
   );
   els.catalogueStatus.textContent =
-    `${catalogueSongCount().toLocaleString("id-ID")} lagu tersimpan lokal (${parts.join(" • ")}). Pencarian offline, tanpa memuat web.`;
+    `${catalogueSongCount().toLocaleString("id-ID")} lagu tersimpan lokal (${parts.join(" • ")}). ` +
+    "Edit database lagu akan memengaruhi schedule yang terhubung.";
 }
 
 function catalogueMatches() {
@@ -526,8 +988,7 @@ function catalogueMatches() {
     if (collectionId && collection.id !== collectionId) continue;
     for (const song of collection.songs) {
       const haystack =
-        `${collection.short} ${song.number} ${song.title} ${song.original_title || ""}`
-          .toLowerCase();
+        `${collection.short} ${song.number} ${song.title} ${song.original_title || ""}`.toLowerCase();
       if (!query || haystack.includes(query)) {
         results.push({ collection, song });
         if (results.length >= 100) return results;
@@ -537,11 +998,10 @@ function catalogueMatches() {
   return results;
 }
 
-function verseLabel(verse, index) {
-  if (verse.type === "reff" || verse.type === "refrain") return "Refrain";
-  if (verse.label) return verse.label.replace(/:$/, "");
-  if (verse.number) return `Bait ${verse.number}`;
-  return `Bagian ${index + 1}`;
+async function saveCatalogue() {
+  const json = JSON.stringify(catalogue);
+  if (invoke) await invoke("save_catalogue", { catalogueJson: json });
+  else localStorage.setItem("panondang-catalogue", json);
 }
 
 function renderCatalogueDetail() {
@@ -550,7 +1010,7 @@ function renderCatalogueDetail() {
     const hint = document.createElement("p");
     hint.className = "hint";
     hint.textContent = catalogue
-      ? "Pilih lagu untuk melihat bait dan menambahkannya ke urutan ibadah."
+      ? "Pilih lagu untuk memilih bait, mengedit database, atau menambahkannya ke schedule."
       : "Impor paket katalog terlebih dahulu.";
     els.catalogueDetail.append(hint);
     return;
@@ -578,7 +1038,6 @@ function renderCatalogueDetail() {
     checkbox.checked = true;
     checkbox.dataset.index = String(index);
     checkboxes.push(checkbox);
-
     const content = document.createElement("span");
     const title = document.createElement("strong");
     title.textContent = verseLabel(verse, index);
@@ -592,36 +1051,77 @@ function renderCatalogueDetail() {
   const add = document.createElement("button");
   add.type = "button";
   add.className = "primary catalogue-add";
-  add.textContent = "Tambahkan bait terpilih ke urutan ibadah";
+  add.textContent = "Tambahkan bait terpilih ke schedule";
   add.addEventListener("click", () => {
     const chosen = checkboxes
       .filter((checkbox) => checkbox.checked)
       .map((checkbox) => Number(checkbox.dataset.index));
     if (!chosen.length) return;
-
-    const item = {
+    addScheduleItem({
       id: uid(),
       kind: `${collection.short} • ${collection.name}`,
       title: `${collection.short} ${song.number} — ${song.title}`,
+      source: { type: "catalogue", collectionId: collection.id, songId: song.id },
+      selectedSlideIndexes: chosen,
       slides: chosen.map((index) => ({
         label: verseLabel(song.verses[index], index),
         text: song.verses[index].lines.join("\n")
       }))
-    };
-    state.schedule.items.splice(state.selected.item + 1, 0, item);
-    state.selected = { item: state.selected.item + 1, slide: 0 };
-    render();
-    queueSave();
+    });
     els.catalogueModal.hidden = true;
   });
   els.catalogueDetail.append(add);
+
+  const editBox = document.createElement("div");
+  editBox.className = "database-edit";
+  const editTitle = document.createElement("h2");
+  editTitle.textContent = "Edit Database Lagu";
+  const titleLabel = document.createElement("label");
+  titleLabel.textContent = "Judul";
+  const titleInput = document.createElement("input");
+  titleInput.value = song.title;
+  titleLabel.append(titleInput);
+  const versesLabel = document.createElement("label");
+  versesLabel.textContent = "Bait / refrain";
+  const versesInput = document.createElement("textarea");
+  versesInput.rows = 12;
+  versesInput.value = song.verses
+    .map((verse, index) => `## ${verseLabel(verse, index)}\n${verse.lines.join("\n")}`)
+    .join("\n\n");
+  versesLabel.append(versesInput);
+  const saveEdit = document.createElement("button");
+  saveEdit.type = "button";
+  saveEdit.textContent = "Simpan Edit Database";
+  saveEdit.addEventListener("click", async () => {
+    song.title = titleInput.value.trim() || song.title;
+    song.verses = parseSlidesText(versesInput.value).map((slide) => {
+      const refrain = /refrain|reff/i.test(slide.label);
+      const number = slide.label.match(/\d+/)?.[0] || null;
+      return {
+        type: refrain ? "reff" : "bait",
+        label: refrain ? "Ref:" : null,
+        number: refrain ? null : number,
+        lines: slide.text.split("\n").map((line) => line.trim()).filter(Boolean)
+      };
+    });
+    try {
+      await saveCatalogue();
+      render();
+      renderCatalogueResults();
+      renderCatalogueDetail();
+      els.catalogueStatus.textContent = "Database lagu tersimpan. Schedule terhubung sudah diperbarui.";
+    } catch (error) {
+      console.error(error);
+      els.catalogueStatus.textContent = "Edit database gagal disimpan.";
+    }
+  });
+  editBox.append(editTitle, titleLabel, versesLabel, saveEdit);
+  els.catalogueDetail.append(editBox);
 }
 
 function renderCatalogueResults() {
   renderCatalogueStatus();
   els.catalogueResults.replaceChildren();
-  const matches = catalogueMatches();
-
   if (!catalogue) {
     const hint = document.createElement("p");
     hint.className = "hint";
@@ -630,6 +1130,7 @@ function renderCatalogueResults() {
     renderCatalogueDetail();
     return;
   }
+  const matches = catalogueMatches();
   if (!matches.length) {
     const hint = document.createElement("p");
     hint.className = "hint";
@@ -637,16 +1138,13 @@ function renderCatalogueResults() {
     els.catalogueResults.append(hint);
     return;
   }
-
   for (const match of matches) {
     const { collection, song } = match;
     const button = document.createElement("button");
     button.type = "button";
     button.className =
       selectedCatalogue?.collection.id === collection.id &&
-      selectedCatalogue?.song.id === song.id
-        ? "active"
-        : "";
+      selectedCatalogue?.song.id === song.id ? "active" : "";
     const kind = document.createElement("span");
     kind.className = "kind";
     kind.textContent = `${collection.short} ${song.number}`;
@@ -666,12 +1164,9 @@ function renderCatalogueResults() {
 
 async function loadCatalogue() {
   try {
-    let json = null;
-    if (invoke) {
-      json = await invoke("load_catalogue");
-    } else {
-      json = localStorage.getItem("panondang-catalogue");
-    }
+    const json = invoke
+      ? await invoke("load_catalogue")
+      : localStorage.getItem("panondang-catalogue");
     if (json) {
       const pack = JSON.parse(json);
       validateCatalogue(pack);
@@ -680,6 +1175,7 @@ async function loadCatalogue() {
   } catch (error) {
     console.error(error);
   }
+  render();
   renderCatalogueResults();
 }
 
@@ -697,7 +1193,6 @@ function bindCatalogue() {
   });
   els.catalogueCollection.addEventListener("change", renderCatalogueResults);
   els.catalogueSearch.addEventListener("input", renderCatalogueResults);
-
   $("catalogueFile").addEventListener("change", async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -706,13 +1201,10 @@ function bindCatalogue() {
       const json = await file.text();
       const pack = JSON.parse(json);
       validateCatalogue(pack);
-      if (invoke) {
-        await invoke("save_catalogue", { catalogueJson: json });
-      } else {
-        localStorage.setItem("panondang-catalogue", json);
-      }
       catalogue = pack;
+      await saveCatalogue();
       selectedCatalogue = null;
+      render();
       renderCatalogueResults();
       renderCatalogueDetail();
     } catch (error) {
@@ -725,17 +1217,88 @@ function bindCatalogue() {
   });
 }
 
+async function refreshInputs(requestPermission = false) {
+  if (!navigator.mediaDevices?.enumerateDevices) {
+    els.inputDevice.innerHTML = '<option value="">Input kamera tidak didukung</option>';
+    return;
+  }
+  try {
+    if (requestPermission) {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      stream.getTracks().forEach((track) => track.stop());
+    }
+    const devices = (await navigator.mediaDevices.enumerateDevices())
+      .filter((device) => device.kind === "videoinput");
+    els.inputDevice.replaceChildren();
+    if (!devices.length) {
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = "Belum ada kamera terdeteksi";
+      els.inputDevice.append(option);
+      return;
+    }
+    devices.forEach((device, index) => {
+      const option = document.createElement("option");
+      option.value = device.deviceId;
+      option.textContent = device.label || `Kamera / HDMI Capture ${index + 1}`;
+      els.inputDevice.append(option);
+    });
+  } catch (error) {
+    console.error(error);
+    els.inputDevice.innerHTML = '<option value="">Izin kamera belum diberikan</option>';
+  }
+}
+
+async function startInputPreview() {
+  stopInputPreview();
+  const deviceId = els.inputDevice.value;
+  inputStream = await navigator.mediaDevices.getUserMedia({
+    video: deviceId ? { deviceId: { exact: deviceId } } : true,
+    audio: false
+  });
+  els.inputPreview.srcObject = inputStream;
+  await refreshInputs(false);
+  if (deviceId) els.inputDevice.value = deviceId;
+}
+
+function stopInputPreview() {
+  inputStream?.getTracks().forEach((track) => track.stop());
+  inputStream = null;
+  els.inputPreview.srcObject = null;
+}
+
+function bindInput() {
+  $("refreshInputs").addEventListener("click", () => refreshInputs(true));
+  $("startInput").addEventListener("click", async () => {
+    try {
+      await startInputPreview();
+    } catch (error) {
+      console.error(error);
+      els.saveStatus.textContent = "Input kamera gagal dibuka";
+    }
+  });
+  $("showInput").addEventListener("click", async () => {
+    try {
+      if (!inputStream) await startInputPreview();
+      await publishLive("input", { inputDeviceId: els.inputDevice.value || null });
+    } catch (error) {
+      console.error(error);
+      els.saveStatus.textContent = "Input kamera gagal ditampilkan";
+    }
+  });
+  $("stopInput").addEventListener("click", stopInputPreview);
+  navigator.mediaDevices?.addEventListener?.("devicechange", () => refreshInputs(false));
+  refreshInputs(false);
+}
+
 async function loadState() {
   try {
-    let json = null;
-    if (invoke) {
-      json = await invoke("load_state");
-    } else {
-      json = localStorage.getItem("panondang-state");
-    }
+    const json = invoke
+      ? await invoke("load_state")
+      : localStorage.getItem("panondang-state");
     if (json) {
       const parsed = JSON.parse(json);
-      if (parsed?.schedule?.items?.length) state = parsed;
+      if (parsed?.schedule?.items?.length) state = migrateState(parsed);
     }
   } catch (error) {
     console.error(error);
@@ -749,5 +1312,6 @@ async function loadState() {
 bindEditor();
 bindActions();
 bindCatalogue();
+bindInput();
 loadState();
 loadCatalogue();

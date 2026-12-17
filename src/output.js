@@ -14,16 +14,71 @@ const fallbackLive = {
   text: "Menunggu operator…",
   church_name: "Gereja",
   theme: "navy",
-  font_scale: 100
+  font_scale: 100,
+  media_type: null,
+  media_data: null,
+  input_device_id: null
 };
 
-function paint(live) {
+let inputStream = null;
+let inputDeviceId = null;
+
+async function paint(live) {
   const current = { ...fallbackLive, ...(live || {}) };
   screen.className =
     `screen output-screen theme-${current.theme || "navy"}` +
-    (current.mode === "black" ? " black" : "");
+    (current.mode === "black" ? " black" : "") +
+    (current.media_data || current.mode === "input" ? " has-media" : "");
   screen.style.setProperty("--font-scale", String((current.font_scale || 100) / 100));
   screen.replaceChildren();
+
+  if (current.mode !== "input" && inputStream) {
+    inputStream.getTracks().forEach((track) => track.stop());
+    inputStream = null;
+    inputDeviceId = null;
+  }
+
+  if (current.mode === "input") {
+    const video = document.createElement("video");
+    video.className = "media";
+    video.autoplay = true;
+    video.muted = true;
+    video.playsInline = true;
+    screen.append(video);
+    try {
+      if (!inputStream || inputDeviceId !== current.input_device_id) {
+        inputStream?.getTracks().forEach((track) => track.stop());
+        inputStream = await navigator.mediaDevices.getUserMedia({
+          video: current.input_device_id
+            ? { deviceId: { exact: current.input_device_id } }
+            : true,
+          audio: false
+        });
+        inputDeviceId = current.input_device_id;
+      }
+      video.srcObject = inputStream;
+    } catch (error) {
+      console.error(error);
+    }
+    return;
+  }
+
+  if (current.media_data && current.media_type?.startsWith("image/")) {
+    const image = document.createElement("img");
+    image.className = "media";
+    image.src = current.media_data;
+    image.alt = "";
+    screen.append(image);
+  } else if (current.media_data && current.media_type?.startsWith("video/")) {
+    const video = document.createElement("video");
+    video.className = "media";
+    video.src = current.media_data;
+    video.autoplay = true;
+    video.loop = true;
+    video.muted = true;
+    video.playsInline = true;
+    screen.append(video);
+  }
 
   const content = document.createElement("div");
   content.className = "content";

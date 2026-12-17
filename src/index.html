@@ -12,12 +12,12 @@
       <div class="mark" aria-hidden="true">✦</div>
       <div>
         <h1>Panondang</h1>
-        <p>Operator proyektor ibadah • alpha • offline</p>
+        <p>Schedule • Database • Input • Offline</p>
       </div>
     </div>
 
     <label class="field grow">
-      <span>Nama acara</span>
+      <span>Nama acara / playlist</span>
       <input id="scheduleName" type="text" autocomplete="off">
     </label>
     <label class="field">
@@ -35,106 +35,161 @@
       </select>
     </label>
     <label class="field compact">
-      <span>Ukuran huruf</span>
+      <span>Huruf</span>
       <input id="fontScale" type="range" min="70" max="140" step="5">
     </label>
 
-    <div class="top-actions">
-      <button id="openCatalogue" type="button">Katalog Lagu</button>
+    <nav class="top-actions" aria-label="Aksi utama">
+      <button id="openCatalogue" type="button">Database</button>
       <button id="openOutput" class="primary" type="button">Buka Output</button>
       <button id="backup" type="button">Backup</button>
       <label class="button-like" for="importFile">Impor</label>
       <input id="importFile" type="file" accept="application/json,.json" hidden>
-    </div>
+    </nav>
   </header>
 
-  <main class="layout">
-    <section class="panel" aria-labelledby="scheduleHeading">
-      <div class="panel-head">
-        <h2 id="scheduleHeading">Urutan Ibadah</h2>
-        <button id="addItem" type="button">+ Item</button>
-      </div>
-      <input id="search" class="search" type="search" placeholder="Cari judul, jenis, nomor lagu…">
-      <div id="scheduleList" class="list"></div>
-      <div class="row-actions">
-        <button id="moveItemUp" type="button">↑ Naik</button>
-        <button id="moveItemDown" type="button">↓ Turun</button>
-        <button id="deleteItem" class="danger" type="button">Hapus item</button>
-      </div>
-      <p class="hint">Semua perubahan tersimpan lokal di PC ini. Tidak ada akun dan tidak ada data yang dikirim ke server proyek.</p>
-    </section>
+  <main class="workspace">
+    <aside class="left-rail">
+      <section class="panel schedule-panel" aria-labelledby="scheduleHeading">
+        <div class="panel-head">
+          <h2 id="scheduleHeading">Schedule</h2>
+          <button id="addItem" type="button">+ Item</button>
+        </div>
+        <input id="search" class="search" type="search" placeholder="Cari schedule…">
+        <div id="scheduleList" class="list schedule-list"></div>
+        <div class="row-actions">
+          <button id="moveItemUp" type="button">↑</button>
+          <button id="moveItemDown" type="button">↓</button>
+          <button id="deleteItem" class="danger" type="button">Hapus</button>
+        </div>
+      </section>
 
-    <section class="panel" aria-labelledby="slidesHeading">
-      <div class="panel-head">
-        <h2 id="slidesHeading">Slide / Bait</h2>
-        <button id="addSlide" type="button">+ Slide</button>
+      <section class="panel database-rail" aria-labelledby="databaseHeading">
+        <div class="panel-head">
+          <h2 id="databaseHeading">Database</h2>
+          <button id="addGroup" type="button">+ Grup</button>
+        </div>
+        <div id="groupList" class="list group-list"></div>
+        <p class="hint">Online hanya untuk mengunduh paket. Setelah itu database bekerja offline di PC gereja.</p>
+      </section>
+    </aside>
+
+    <section class="center-stage">
+      <div class="stage-head">
+        <div>
+          <div id="stageKind" class="stage-kind">Schedule</div>
+          <h2 id="stageTitle">Pilih item schedule</h2>
+          <p id="stageMeta">Klik item di kiri. Bait yang tidak dinyanyikan cukup dimatikan, tidak perlu dihapus.</p>
+        </div>
+        <div class="stage-actions">
+          <button id="addSlide" type="button">+ Slide</button>
+          <button id="resetOverride" type="button">Reset ke Database</button>
+        </div>
       </div>
-      <div id="slideList" class="list slides"></div>
-      <div class="row-actions">
-        <button id="deleteSlide" class="danger" type="button">Hapus slide</button>
-      </div>
+
+      <div id="slideGrid" class="slide-grid"></div>
 
       <form id="editor" class="editor">
-        <h2>Edit Item Terpilih</h2>
+        <div class="editor-title">
+          <h2>Edit Schedule Terpilih</h2>
+          <span id="overrideBadge" class="badge">Terhubung database</span>
+        </div>
         <label>
           <span>Jenis / sumber</span>
-          <input id="itemKind" type="text" placeholder="Mis. Lagu, Bacaan, Khotbah, Pengumuman">
+          <input id="itemKind" type="text" placeholder="Mis. BN, Kitab, Background, Pengumuman">
         </label>
         <label>
-          <span>Judul</span>
+          <span>Judul schedule</span>
           <input id="itemTitle" type="text" placeholder="Judul item">
         </label>
         <label>
           <span>Label slide</span>
           <input id="slideLabel" type="text" placeholder="Mis. Bait 1, Refrain, Ayat 1">
         </label>
-        <label>
-          <span>Isi slide</span>
-          <textarea id="slideText" rows="7" placeholder="Tulis lirik, ayat, atau pengumuman di sini"></textarea>
+        <label class="editor-text">
+          <span>Isi slide schedule</span>
+          <textarea id="slideText" rows="4" placeholder="Editan di sini hanya untuk schedule ini, database tidak berubah"></textarea>
         </label>
-        <p class="hint">Pisahkan bait menjadi slide sendiri supaya huruf tetap besar dan terbaca dari belakang.</p>
+        <div class="editor-actions">
+          <button id="deleteSlide" class="danger" type="button">Hapus slide schedule</button>
+          <p class="hint">Edit database akan memengaruhi schedule yang terhubung, kecuali slide schedule sudah dioverride.</p>
+        </div>
       </form>
     </section>
 
-    <section class="panel output-panel" aria-labelledby="outputHeading">
-      <div class="panel-head">
-        <h2 id="outputHeading">Preview &amp; Live</h2>
-        <span id="saveStatus" class="save-status">Siap</span>
+    <aside class="right-rail">
+      <section class="panel output-panel" aria-labelledby="outputHeading">
+        <div class="panel-head">
+          <h2 id="outputHeading">Preview &amp; Live</h2>
+          <span id="saveStatus" class="save-status">Siap</span>
+        </div>
+        <div class="screen-label">Preview</div>
+        <div id="preview" class="screen theme-navy"></div>
+        <div class="screen-label live-label">● Live ke proyektor</div>
+        <div id="live" class="screen theme-navy"></div>
+        <div class="controls">
+          <button id="goLive" class="go" type="button">TAMPILKAN</button>
+          <button id="black" class="dark" type="button">HITAM</button>
+          <button id="logo" class="gold" type="button">LOGO</button>
+          <button id="previous" type="button">← SEBELUMNYA</button>
+          <button id="next" class="wide" type="button">BERIKUTNYA →</button>
+        </div>
+        <p class="hint"><kbd>Spasi</kbd>/<kbd>→</kbd> berikutnya • <kbd>←</kbd> sebelumnya • <kbd>Enter</kbd> tampilkan • <kbd>B</kbd> hitam • <kbd>L</kbd> logo</p>
+      </section>
+
+      <section class="panel input-panel" aria-labelledby="inputHeading">
+        <div class="panel-head">
+          <h2 id="inputHeading">Input Kamera</h2>
+          <button id="refreshInputs" type="button">Muat Ulang</button>
+        </div>
+        <select id="inputDevice" aria-label="Perangkat input kamera">
+          <option value="">Belum ada kamera terdeteksi</option>
+        </select>
+        <video id="inputPreview" class="input-preview" autoplay muted playsinline></video>
+        <div class="row-actions">
+          <button id="startInput" type="button">Preview Input</button>
+          <button id="showInput" class="primary" type="button">Tampilkan Input</button>
+          <button id="stopInput" type="button">Stop</button>
+        </div>
+        <p class="hint">HDMI capture card dan kamera USB/mobile yang tampil sebagai webcam dapat dipilih di sini.</p>
+      </section>
+
+      <section class="panel audio-panel" aria-labelledby="audioHeading">
+        <div class="panel-head">
+          <h2 id="audioHeading">Musik / Audio</h2>
+          <span id="audioTitle" class="save-status">Belum dipilih</span>
+        </div>
+        <audio id="audioPlayer" controls preload="metadata"></audio>
+        <p class="hint">Pilih musik dari database di bawah untuk memutar backsound dari operator.</p>
+      </section>
+    </aside>
+
+    <section class="media-strip panel" aria-labelledby="mediaHeading">
+      <div class="media-head">
+        <div>
+          <h2 id="mediaHeading">Database &amp; Media</h2>
+          <p id="mediaMeta">Nyanyian, kitab, background, dan musik offline.</p>
+        </div>
+        <div class="media-tools">
+          <input id="databaseSearch" type="search" placeholder="Cari database…">
+          <button id="addDatabaseItem" type="button">+ Isi Database</button>
+          <label class="button-like" for="mediaFile">+ Gambar/Video/Musik</label>
+          <input id="mediaFile" type="file" accept="image/*,video/*,audio/*" hidden>
+        </div>
       </div>
-
-      <div class="screen-label">Preview</div>
-      <div id="preview" class="screen theme-navy"></div>
-
-      <div class="screen-label live-label">● Live ke proyektor</div>
-      <div id="live" class="screen theme-navy"></div>
-
-      <div class="controls">
-        <button id="goLive" class="go" type="button">TAMPILKAN</button>
-        <button id="black" class="dark" type="button">LAYAR HITAM</button>
-        <button id="logo" class="gold" type="button">LOGO GEREJA</button>
-        <button id="previous" type="button">← SEBELUMNYA</button>
-        <button id="next" class="wide" type="button">SLIDE BERIKUTNYA →</button>
-      </div>
-
-      <p class="hint">
-        Shortcut: <kbd>Spasi</kbd>/<kbd>→</kbd> berikutnya,
-        <kbd>←</kbd> sebelumnya, <kbd>Enter</kbd> tampilkan,
-        <kbd>B</kbd> hitam, <kbd>L</kbd> logo.
-      </p>
-      <button id="resetSample" class="subtle" type="button">Kembalikan data contoh</button>
+      <div id="databaseStrip" class="database-strip"></div>
     </section>
   </main>
-
 
   <div id="catalogueModal" class="modal" hidden>
     <section class="catalogue" role="dialog" aria-modal="true" aria-labelledby="catalogueHeading">
       <div class="catalogue-head">
         <div>
-          <h2 id="catalogueHeading">Katalog Lagu</h2>
-          <p id="catalogueStatus">Belum ada katalog. Impor paket BN, BE, dan KJ sekali, lalu pencarian bekerja offline.</p>
+          <h2 id="catalogueHeading">Database Offline</h2>
+          <p id="catalogueStatus">Impor paket BN, BE, dan KJ sekali, lalu pencarian bekerja offline.</p>
         </div>
         <div class="catalogue-actions">
-          <label class="button-like" for="catalogueFile">Impor Paket Katalog</label>
+          <label class="button-like" for="catalogueFile">Impor Paket Lagu</label>
           <input id="catalogueFile" type="file" accept="application/json,.json" hidden>
           <button id="closeCatalogue" type="button">Tutup</button>
         </div>
@@ -153,7 +208,7 @@
       <div class="catalogue-grid">
         <div id="catalogueResults" class="catalogue-results"></div>
         <div id="catalogueDetail" class="catalogue-detail">
-          <p class="hint">Pilih lagu untuk melihat bait dan menambahkannya ke urutan ibadah.</p>
+          <p class="hint">Pilih lagu untuk memilih bait, mengedit database, atau menambahkannya ke schedule.</p>
         </div>
       </div>
     </section>

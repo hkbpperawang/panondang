@@ -15,7 +15,8 @@
 - [x] Jendela operator dan output proyektor.
 - [x] Schedule urutan ibadah.
 - [x] Lagu per bait/refrain dan ayat sebagai item/slide yang dapat diedit.
-- [ ] Gambar/media; pengumuman teks, layar hitam, dan logo sudah ada.
+- [x] Database offline berkelompok, background gambar/video, musik, dan input kamera HDMI/USB alpha.
+- [x] Schedule terhubung database, pilihan bait aktif, dan override lokal.
 - [x] Tema dasar dengan huruf besar dan kontras tinggi.
 - [ ] SQLite lokal final; autosave berkas lokal, backup, impor, dan pemulihan schedule sudah ada.
 - [ ] Uji pada PC dan proyektor gereja pilot.

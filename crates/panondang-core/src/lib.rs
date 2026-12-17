@@ -31,6 +31,7 @@ pub enum LiveMode {
     Slide,
     Black,
     Logo,
+    Input,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -45,6 +46,12 @@ pub struct LiveState {
     pub church_name: String,
     pub theme: String,
     pub font_scale: u16,
+    #[serde(default)]
+    pub media_type: Option<String>,
+    #[serde(default)]
+    pub media_data: Option<String>,
+    #[serde(default)]
+    pub input_device_id: Option<String>,
 }
 
 impl Schedule {
