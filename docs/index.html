@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panondang — Software Proyektor Ibadah Gratis dan Offline</title>
+<meta name="description" content="Panondang adalah software proyektor ibadah gratis, aman, legal, dan offline untuk gereja Kristen lintas denominasi. Alpha 0.2.2, dibangun dengan Tauri 2 dan Rust.">
+<meta name="theme-color" content="#0b1e3a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1e3a'/%3E%3Cpath d='M32 10 L40 34 L54 34 L43 43 L47 57 L32 48 L17 57 L21 43 L10 34 L24 34 Z' fill='%23e9b949'/%3E%3C/svg%3E">
+<style>
+:root{
+  --navy:#0b1e3a; --navy-2:#12294d; --navy-3:#1b3866;
+  --gold:#c8920a; --gold-soft:#e9b949; --gold-pale:#fdf3d7;
+  --ink:#1c2733; --muted:#4d5b6a; --line:#e3ddcf;
+  --bg:#fdfaf2; --card:#ffffff; --cream:#f7f0dd;
+  --ok:#166534; --warn-bg:#fff7e0; --warn-line:#e9b949;
+  --radius:18px; --max:1120px;
+  --shadow:0 18px 44px rgba(11,30,58,.14);
+  --shadow-sm:0 6px 18px rgba(11,30,58,.10);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:1.125rem; line-height:1.65;
+}
+a{color:#0f4c9c}
+a:focus-visible,button:focus-visible,summary:focus-visible{
+  outline:3px solid var(--gold-soft); outline-offset:3px; border-radius:6px;
+}
+.skip{
+  position:absolute; left:-9999px; top:0; background:var(--navy); color:#fff;
+  padding:.7rem 1.1rem; z-index:50; border-radius:0 0 10px 0; font-weight:700;
+}
+.skip:focus{left:0; color:#fff}
+.wrap{max-width:var(--max); margin:0 auto; padding:0 1.25rem}
+section{padding:4.5rem 0}
+h1,h2,h3{line-height:1.18; color:var(--navy); margin:0 0 1rem}
+h2{font-size:clamp(1.8rem,4vw,2.5rem); letter-spacing:-.01em}
+h3{font-size:1.3rem}
+p{margin:0 0 1rem}
+.lead{font-size:1.3rem; color:var(--muted); max-width:44rem}
+.eyebrow{
+  display:inline-block; font-weight:800; letter-spacing:.14em; text-transform:uppercase;
+  font-size:.8rem; color:var(--gold); margin-bottom:.8rem;
+}
+
+/* ---------- header ---------- */
+header.site{
+  position:sticky; top:0; z-index:40;
+  background:rgba(253,250,242,.92); backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+}
+.nav{display:flex; align-items:center; gap:1.5rem; padding:.8rem 0; flex-wrap:wrap}
+.brand{display:flex; align-items:center; gap:.65rem; font-weight:900; font-size:1.35rem; color:var(--navy); text-decoration:none}
+.brand .mark{
+  width:38px; height:38px; border-radius:10px; background:var(--navy);
+  display:grid; place-items:center; flex:none;
+}
+.brand .mark svg{width:24px; height:24px}
+.brand small{display:block; font-size:.68rem; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:var(--gold)}
+nav.links{margin-left:auto; display:flex; gap:1.4rem; flex-wrap:wrap; align-items:center}
+nav.links a{color:var(--ink); text-decoration:none; font-weight:600; font-size:1rem}
+nav.links a:hover{color:#0f4c9c; text-decoration:underline}
+.btn{
+  display:inline-block; padding:.85rem 1.6rem; border-radius:999px; font-weight:800;
+  text-decoration:none; font-size:1.05rem; border:2px solid transparent; cursor:pointer;
+  transition:transform .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.btn:hover{transform:translateY(-2px)}
+.btn-gold{background:linear-gradient(180deg,#f2c14e,#dfa81e); color:#2a1d00; box-shadow:var(--shadow-sm)}
+.btn-gold:hover{box-shadow:var(--shadow)}
+.btn-ghost{background:transparent; color:#fff; border-color:rgba(255,255,255,.55)}
+.btn-ghost:hover{background:rgba(255,255,255,.12)}
+.btn-navy{background:var(--navy); color:#fff}
+.btn-sm{padding:.55rem 1.15rem; font-size:.95rem}
+
+/* ---------- hero ---------- */
+.hero{
+  position:relative; overflow:hidden; color:#eef2f8; padding:5rem 0 4.5rem;
+  background:
+    radial-gradient(900px 480px at 85% -10%, rgba(233,185,73,.30), transparent 60%),
+    radial-gradient(700px 420px at -10% 110%, rgba(27,56,102,.9), transparent 60%),
+    linear-gradient(160deg, var(--navy) 0%, var(--navy-2) 55%, var(--navy-3) 100%);
+}
+.hero h1{color:#fff; font-size:clamp(2.4rem,6vw,4rem); letter-spacing:-.02em; max-width:16ch}
+.hero h1 .glow{color:var(--gold-soft)}
+.hero .lead{color:#c9d6ea}
+.hero-grid{display:grid; grid-template-columns:1.05fr .95fr; gap:3rem; align-items:center}
+.badge{
+  display:inline-flex; align-items:center; gap:.5rem; padding:.35rem .9rem; border-radius:999px;
+  background:rgba(233,185,73,.16); border:1px solid rgba(233,185,73,.55);
+  color:#ffe9ad; font-weight:700; font-size:.92rem; margin-bottom:1.2rem;
+}
+.badge .dot{width:.55rem; height:.55rem; border-radius:50%; background:var(--gold-soft); flex:none}
+.hero-cta{display:flex; gap:1rem; flex-wrap:wrap; margin:1.8rem 0 1.2rem}
+.hero-note{color:#aebfd9; font-size:.98rem; margin:0}
+.hero-note strong{color:#ffe9ad}
+
+/* ---------- CSS mockup ---------- */
+.mock{
+  background:#0a1830; border:1px solid rgba(255,255,255,.16); border-radius:var(--radius);
+  box-shadow:var(--shadow); padding:.9rem; font-size:.8rem; color:#dbe6f5;
+}
+.mock-bar{display:flex; align-items:center; gap:.45rem; padding:.1rem .2rem .7rem}
+.mock-bar .d{width:11px; height:11px; border-radius:50%}
+.mock-bar .t{margin-left:.5rem; font-weight:700; color:#9fb4d4; letter-spacing:.02em}
+.mock-grid{display:grid; grid-template-columns:1fr 1.35fr 1fr; gap:.7rem}
+.mock-col{display:flex; flex-direction:column; gap:.5rem; min-width:0}
+.mock-label{font-size:.66rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#8fa8cc}
+.mock-item{
+  background:#13294d; border:1px solid rgba(255,255,255,.10); border-radius:10px;
+  padding:.5rem .6rem; line-height:1.35;
+}
+.mock-item b{display:block; color:#fff; font-size:.82rem}
+.mock-item span{color:#9fb4d4; font-size:.72rem}
+.mock-item.active{border-color:var(--gold-soft); background:#1a3560}
+.verse{
+  text-align:left; width:100%; cursor:pointer; font:inherit;
+  background:#13294d; color:#dbe6f5; border:1px solid rgba(255,255,255,.12);
+  border-radius:10px; padding:.55rem .6rem; line-height:1.4;
+}
+.verse b{color:var(--gold-soft); font-size:.72rem; letter-spacing:.08em; text-transform:uppercase; display:block; margin-bottom:.15rem}
+.verse:hover{border-color:rgba(233,185,73,.6)}
+.verse[aria-pressed="true"]{border-color:var(--gold-soft); background:#1a3560; box-shadow:inset 0 0 0 1px var(--gold-soft)}
+.screen{
+  aspect-ratio:16/9; border-radius:10px; display:grid; place-items:center; text-align:center;
+  padding:.8rem; background:linear-gradient(150deg,#10264a,#0b1e3a 70%);
+  border:1px solid rgba(255,255,255,.14);
+}
+.screen p{margin:0; color:#fff; font-weight:700; font-size:.95rem; line-height:1.45}
+.screen small{display:block; margin-top:.35rem; color:var(--gold-soft); font-weight:700; letter-spacing:.1em; text-transform:uppercase; font-size:.62rem}
+.screen.live{box-shadow:inset 0 0 0 2px rgba(233,185,73,.75)}
+.mock-live-btn{
+  background:linear-gradient(180deg,#f2c14e,#dfa81e); color:#2a1d00; border:0; cursor:pointer;
+  font:inherit; font-weight:900; letter-spacing:.12em; border-radius:10px; padding:.6rem;
+}
+.mock-live-btn:hover{filter:brightness(1.06)}
+.mock-foot{padding:.7rem .2rem .1rem; color:#8fa8cc; font-size:.74rem; text-align:center}
+
+/* ---------- generic blocks ---------- */
+.grid-3{display:grid; grid-template-columns:repeat(3,1fr); gap:1.4rem; margin-top:2.2rem}
+.grid-2{display:grid; grid-template-columns:repeat(2,1fr); gap:1.4rem; margin-top:2.2rem}
+.card{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+  padding:1.7rem; box-shadow:var(--shadow-sm);
+}
+.card .ico{
+  width:52px; height:52px; border-radius:14px; background:var(--gold-pale);
+  display:grid; place-items:center; margin-bottom:1rem;
+}
+.card .ico svg{width:28px; height:28px; stroke:var(--gold); fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round}
+.card p{color:var(--muted); margin:0}
+.alt{background:var(--cream); border-top:1px solid var(--line); border-bottom:1px solid var(--line)}
+.checks{list-style:none; padding:0; margin:1.4rem 0 0; display:grid; gap:.8rem}
+.checks li{padding-left:2rem; position:relative}
+.checks li::before{
+  content:""; position:absolute; left:0; top:.28em; width:1.25rem; height:1.25rem; border-radius:50%;
+  background:var(--gold-pale) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5 L6.5 11.5 L12.5 4.5' fill='none' stroke='%23c8920a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/70% no-repeat;
+}
+.steps{counter-reset:step; display:grid; grid-template-columns:repeat(3,1fr); gap:1.4rem; margin-top:2.2rem}
+.step{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:1.7rem; box-shadow:var(--shadow-sm)}
+.step::before{
+  counter-increment:step; content:counter(step);
+  display:grid; place-items:center; width:44px; height:44px; border-radius:50%;
+  background:var(--navy); color:var(--gold-soft); font-weight:900; font-size:1.25rem; margin-bottom:1rem;
+}
+.step p{color:var(--muted); margin:0}
+.callout{
+  background:var(--warn-bg); border:1.5px solid var(--warn-line); border-radius:var(--radius);
+  padding:1.6rem 1.8rem; margin-top:2.2rem;
+}
+.callout h3{margin-bottom:.5rem}
+.callout p{margin:0; color:#5c4a08}
+.pill-row{display:flex; flex-wrap:wrap; gap:.6rem; margin-top:1.4rem}
+.pill{
+  background:#fff; border:1px solid var(--line); border-radius:999px;
+  padding:.4rem 1rem; font-weight:700; font-size:.95rem; color:var(--navy);
+}
+.roadmap{list-style:none; padding:0; margin:2rem 0 0; display:grid; gap:0}
+.roadmap li{
+  display:grid; grid-template-columns:9.5rem 1fr; gap:1.2rem; padding:1.1rem 0;
+  border-bottom:1px dashed var(--line); align-items:baseline;
+}
+.roadmap li:last-child{border-bottom:0}
+.roadmap .when{font-weight:900; color:var(--gold); text-transform:uppercase; letter-spacing:.08em; font-size:.85rem}
+.roadmap p{margin:0; color:var(--muted)}
+.roadmap strong{color:var(--ink)}
+
+/* ---------- download ---------- */
+.download{
+  color:#eef2f8; border-radius:26px; padding:3.2rem; box-shadow:var(--shadow);
+  background:
+    radial-gradient(600px 300px at 90% -20%, rgba(233,185,73,.35), transparent 60%),
+    linear-gradient(155deg, var(--navy), var(--navy-3));
+}
+.download h2{color:#fff}
+.download p{color:#c9d6ea; max-width:42rem}
+.download .meta{display:flex; flex-wrap:wrap; gap:.6rem 1.6rem; margin-top:1.6rem; color:#aebfd9; font-size:.98rem}
+.download .meta b{color:#ffe9ad}
+
+/* ---------- FAQ ---------- */
+details{
+  background:var(--card); border:1px solid var(--line); border-radius:14px;
+  padding:1.2rem 1.5rem; margin-bottom:1rem; box-shadow:var(--shadow-sm);
+}
+summary{font-weight:800; color:var(--navy); cursor:pointer; font-size:1.12rem}
+details p{color:var(--muted); margin:.8rem 0 0}
+
+/* ---------- footer ---------- */
+footer.site{background:var(--navy); color:#aebfd9; padding:3rem 0 2.4rem; margin-top:0}
+footer.site .brand{color:#fff}
+footer.site a{color:#ffe9ad}
+.foot-grid{display:grid; grid-template-columns:1.4fr 1fr 1fr; gap:2.4rem}
+footer.site h3{color:#fff; font-size:1.05rem; letter-spacing:.06em; text-transform:uppercase}
+footer.site ul{list-style:none; padding:0; margin:0; display:grid; gap:.55rem}
+.foot-base{border-top:1px solid rgba(255,255,255,.16); margin-top:2.4rem; padding-top:1.4rem; font-size:.95rem}
+
+@media (max-width:960px){
+  .hero-grid{grid-template-columns:1fr}
+  .grid-3,.steps{grid-template-columns:1fr 1fr}
+  .foot-grid{grid-template-columns:1fr 1fr}
+}
+@media (max-width:640px){
+  body{font-size:1.05rem}
+  section{padding:3.2rem 0}
+  .grid-3,.grid-2,.steps,.foot-grid{grid-template-columns:1fr}
+  .mock-grid{grid-template-columns:1fr}
+  .roadmap li{grid-template-columns:1fr; gap:.3rem}
+  .download{padding:2.2rem 1.5rem}
+  nav.links{gap:1rem}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .btn{transition:none}
+  .btn:hover{transform:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#utama">Lewati ke isi utama</a>
+
+<header class="site">
+  <div class="wrap nav">
+    <a class="brand" href="#atas" aria-label="Panondang, kembali ke atas">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64"><path d="M32 8 L40 33 L55 33 L43 43 L47 58 L32 48 L17 58 L21 43 L9 33 L24 33 Z" fill="#e9b949"/></svg>
+      </span>
+      <span>Panondang<small>Pembawa Terang</small></span>
+    </a>
+    <nav class="links" aria-label="Navigasi utama">
+      <a href="#mengapa">Mengapa</a>
+      <a href="#fitur">Fitur</a>
+      <a href="#cara-kerja">Cara Kerja</a>
+      <a href="#status">Status</a>
+      <a href="#faq">Tanya Jawab</a>
+      <a class="btn btn-navy btn-sm" href="#unduh">Unduh</a>
+    </nav>
+  </div>
+</header>
+
+<main id="utama">
+<!-- ================= HERO ================= -->
+<div class="hero" id="atas">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="badge"><span class="dot" aria-hidden="true"></span> Alpha 0.2.2 &middot; masa pilot</span>
+      <h1>Terang untuk ibadah, <span class="glow">tanpa langganan.</span></h1>
+      <p class="lead">Panondang adalah software proyektor ibadah yang gratis, aman, legal, dan bekerja offline — untuk gereja Kristen lintas denominasi. Cukup sederhana untuk operator sukarelawan, cukup jelas untuk jemaat di bangku paling belakang.</p>
+      <div class="hero-cta">
+        <a class="btn btn-gold" href="https://github.com/hkbpperawang/panondang/releases/latest">Unduh untuk Windows</a>
+        <a class="btn btn-ghost" href="https://github.com/hkbpperawang/panondang">Lihat Kode Sumber</a>
+      </div>
+      <p class="hero-note">Gratis selamanya, tanpa akun wajib. Setelah pemasangan pertama, versi berikutnya bisa diperbarui dari dalam aplikasi lewat tombol <strong>Cek Update</strong>.</p>
+    </div>
+
+    <div class="mock" role="img" aria-label="Ilustrasi jendela operator Panondang: schedule di kiri, grid bait di tengah, preview dan live di kanan.">
+      <div class="mock-bar" aria-hidden="true">
+        <span class="d" style="background:#e0655a"></span>
+        <span class="d" style="background:#e9b949"></span>
+        <span class="d" style="background:#4caf7d"></span>
+        <span class="t">Panondang — Operator</span>
+      </div>
+      <div class="mock-grid">
+        <div class="mock-col">
+          <span class="mock-label">Schedule</span>
+          <div class="mock-item"><b>Pembukaan</b><span>Sambutan &amp; votum</span></div>
+          <div class="mock-item active"><b>Nyanyian Pembuka</b><span>Dari katalog offline</span></div>
+          <div class="mock-item"><b>Bacaan Kitab</b><span>Epistel &amp; khotbah</span></div>
+          <div class="mock-item"><b>Warta Jemaat</b><span>Pengumuman</span></div>
+        </div>
+        <div class="mock-col">
+          <span class="mock-label">Bait — klik untuk pratinjau</span>
+          <button type="button" class="verse" aria-pressed="true" data-label="Bait 1" data-text="[ Baris pertama bait 1 ]&#10;[ Baris kedua bait 1 ]">
+            <b>Bait 1</b>[ Baris pertama bait 1 ]<br>[ Baris kedua bait 1 ]
+          </button>
+          <button type="button" class="verse" aria-pressed="false" data-label="Refrain" data-text="[ Baris refrain ]&#10;[ Baris berikutnya ]">
+            <b>Refrain</b>[ Baris refrain ]<br>[ Baris berikutnya ]
+          </button>
+          <button type="button" class="verse" aria-pressed="false" data-label="Bait 2" data-text="[ Baris pertama bait 2 ]&#10;[ Baris kedua bait 2 ]">
+            <b>Bait 2</b>[ Baris pertama bait 2 ]<br>[ Baris kedua bait 2 ]
+          </button>
+        </div>
+        <div class="mock-col">
+          <span class="mock-label">Preview</span>
+          <div class="screen" id="mock-preview"><p>[ Baris pertama bait 1 ]<br>[ Baris kedua bait 1 ]<small>Bait 1</small></p></div>
+          <span class="mock-label">Live di Proyektor</span>
+          <div class="screen live" id="mock-live"><p>[ Baris pertama bait 1 ]<br>[ Baris kedua bait 1 ]<small>Bait 1</small></p></div>
+          <button type="button" class="mock-live-btn" id="mock-show">TAMPILKAN</button>
+        </div>
+      </div>
+      <p class="mock-foot">Ilustrasi antarmuka — teks bait hanya contoh penampung.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MENGAPA ================= -->
+<section id="mengapa">
+  <div class="wrap">
+    <span class="eyebrow">Mengapa Panondang</span>
+    <h2>Pilihan yang aman dan legal untuk setiap gereja</h2>
+    <p class="lead">Software presentasi ibadah komersial dengan model langganan tidak selalu sesuai dengan kebutuhan dan pola anggaran setiap gereja. Panondang memberi pilihan lain: gratis tanpa jebakan, tanpa watermark, tanpa iklan, dan tanpa fitur dasar yang dikunci langganan.</p>
+    <div class="grid-3">
+      <article class="card">
+        <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/></svg></div>
+        <h3>Universal, bukan terkunci denominasi</h3>
+        <p>Inti aplikasinya umum untuk gereja Kristen. HKBP Perawang adalah tempat pilot pertama, bukan batas penggunanya. Setiap gereja mengatur urutan ibadah, istilah, bahasa, dan koleksi nyanyiannya sendiri.</p>
+      </article>
+      <article class="card">
+        <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4a2 2 0 0 0-2-2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></div>
+        <h3>Koleksi nyanyian sebagai paket pilihan</h3>
+        <p>Kekayaan tradisi masuk lewat paket koleksi, bahasa, dan template yang bisa ditambah — bukan dikunci dari sananya. Gereja juga dapat mengimpor bahan miliknya sendiri ke database lokal.</p>
+      </article>
+      <article class="card">
+        <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/><path d="M9 11.5l2 2 4-4.5"/></svg></div>
+        <h3>Dibuat sendiri, terbuka untuk semua</h3>
+        <p>Kode, nama, dan aset Panondang dibuat sendiri dan dirilis dengan lisensi GPL-3.0-or-later, agar pengembangannya tetap terbuka dan gereja lain boleh ikut membangunnya.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FITUR ================= -->
+<section id="fitur" class="alt">
+  <div class="wrap">
+    <span class="eyebrow">Fitur Alpha 0.2.2</span>
+    <h2>Yang sudah bisa dicoba operator</h2>
+    <p class="lead">Antarmukanya mengikuti pola kerja yang familiar: schedule di kiri, grid slide di tengah, preview dan live di kanan, database dan media di bawah. Jendela operator dan jendela output proyektor terpisah.</p>
+    <div class="grid-3">
+      <article class="card">
+        <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+        <h3>Schedule &amp; grid bait</h3>
+        <p>Susun urutan ibadah, klik item untuk melihat grid bait/slide-nya, lalu tampilkan. Bait yang tidak dinyanyikan cukup dimatikan tanpa dihapus, dan tombol berikutnya akan melewatinya.</p>
+      </article>
+      <article class="card">
+        <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></div>
+        <h3>Database offline berkelompok</h3>
+        <p>Nyanyian, kitab, background, dan musik tersimpan berkelompok di PC gereja. Grup baru bisa ditambah, misalnya kidung lain atau kelompok background lain, dan isinya dapat ditambah, diedit, dan dihapus.</p>
+      </article>
+      <article class="card">
+        <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>
+        <h3>Katalog lagu sekali impor</h3>
+        <p>Paket katalog lagu diimpor sekali, lalu pencarian nomor dan judul berjalan offline dan cepat. Pilih bait/refrain yang dinyanyikan, lalu tambahkan ke schedule.</p>
+      </article>
+      <article class="card">
+        <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg></div>
+        <h3>Media background &amp; musik</h3>
+        <p>Gambar dan video background serta musik/audio dapat diimpor ke database lokal dan ditampilkan atau diputar operator dari satu tempat.</p>
+      </article>
+      <article class="card">
+        <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></div>
+        <h3>Input kamera</h3>
+        <p>HDMI capture card serta kamera USB/mobile yang tampil sebagai webcam dapat dipratinjau operator lalu ditampilkan ke output proyektor.</p>
+      </article>
+      <article class="card">
+        <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9 14h6"/></svg></div>
+        <h3>Kendali operator yang sigap</h3>
+        <p>Preview tidak mengubah live sebelum tombol TAMPILKAN ditekan. Ada layar hitam, logo gereja, sebelumnya/berikutnya, shortcut keyboard dan clicker, tema warna, serta ukuran huruf yang besar dan terbaca jauh.</p>
+      </article>
+    </div>
+    <ul class="checks">
+      <li><strong>Edit schedule tidak mengubah database.</strong> Perubahan di schedule menjadi override lokal; tombol Reset ke Database mengembalikannya.</li>
+      <li><strong>Edit database memperbarui schedule</strong> yang terhubung, kecuali bagian yang sudah dioverride di schedule.</li>
+      <li><strong>Tersimpan otomatis di PC gereja</strong>, dengan backup dan impor dalam berkas JSON terbuka.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= CARA KERJA ================= -->
+<section id="cara-kerja">
+  <div class="wrap">
+    <span class="eyebrow">Cara Kerja</span>
+    <h2>Local-first: offline adalah keadaan normal</h2>
+    <p class="lead">Internet tidak menjadi syarat ibadah. Online hanya dipakai untuk mengunduh paket katalog dan pembaruan aplikasi; sesudah itu semuanya berjalan di PC gereja sendiri.</p>
+    <div class="steps">
+      <article class="step">
+        <h3>Unduh sekali</h3>
+        <p>Pasang Panondang di PC operator dan impor paket katalog lagu satu kali. Katalog default bersifat baca-saja dan tersimpan lokal.</p>
+      </article>
+      <article class="step">
+        <h3>Susun &amp; sesuaikan lokal</h3>
+        <p>Schedule, editan lirik, pengumuman, media, dan logo gereja tersimpan di database lokal gereja — bukan di server pusat, dan tanpa akun wajib.</p>
+      </article>
+      <article class="step">
+        <h3>Ibadah tanpa internet</h3>
+        <p>Pencarian lagu, schedule, dan output proyektor berjalan penuh offline. Backup cukup satu berkas yang disimpan di tempat pilihan gereja sendiri.</p>
+      </article>
+    </div>
+    <div class="grid-2">
+      <article class="card">
+        <h3>Data milik gereja</h3>
+        <p>Tidak ada pengumpulan data jemaat ke server proyek. Backup dan ekspor memakai format terbuka, dan sinkronisasi — bila kelak ada — akan memakai penyimpanan pilihan gereja sendiri.</p>
+      </article>
+      <article class="card">
+        <h3>Update dari dalam aplikasi</h3>
+        <p>Setelah versi pertama terpasang, tombol <strong>Cek Update</strong> memeriksa versi baru, meminta persetujuan operator, lalu mengunduh, memverifikasi tanda tangan update, memasang, dan memulai ulang aplikasi. Data lokal tetap aman di PC gereja.</p>
+      </article>
+    </div>
+    <div class="pill-row" aria-label="Teknologi dan lisensi">
+      <span class="pill">Tauri 2 + Rust</span>
+      <span class="pill">Windows lebih dulu</span>
+      <span class="pill">Ringan &amp; offline</span>
+      <span class="pill">Lisensi GPL-3.0-or-later</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= STATUS ================= -->
+<section id="status" class="alt">
+  <div class="wrap">
+    <span class="eyebrow">Status &amp; Peta Jalan</span>
+    <h2>Masih alpha — jujur soal tahapnya</h2>
+    <p class="lead">Panondang Alpha 0.2.2 sedang diuji bersama operator dalam masa pilot. Nama Panondang pun masih nama kerja sementara.</p>
+    <div class="callout" role="note">
+      <h3>Belum untuk diandalkan sendirian</h3>
+      <p>Selama masa pilot, jangan jadikan Panondang satu-satunya penopang ibadah Minggu. Tetap siapkan software atau cara cadangan yang sudah terbiasa dipakai, sambil membantu kami menemukan kekurangannya di pemakaian nyata.</p>
+    </div>
+    <ul class="roadmap">
+      <li>
+        <span class="when">Sekarang</span>
+        <p><strong>Alpha 0.2.2.</strong> Schedule, database offline, grid bait, media, input kamera, dua jendela operator/output, dan tombol Cek Update.</p>
+      </li>
+      <li>
+        <span class="when">Berikutnya</span>
+        <p><strong>Pilot operator yang lebih luas.</strong> Uji di PC dan proyektor gereja, keterbacaan dari bangku belakang, dan kemudahan bagi operator pemula.</p>
+      </li>
+      <li>
+        <span class="when">Kemudian</span>
+        <p><strong>Fondasi yang lebih kokoh.</strong> Database SQLite final, folder media khusus, unduhan katalog langsung dari aplikasi, dan installer bertanda tangan digital.</p>
+      </li>
+      <li>
+        <span class="when">Nanti</span>
+        <p><strong>Paket isi yang berizin jelas.</strong> Koleksi nyanyian dan terjemahan kitab hanya dibagikan bila izin distribusinya jelas; gereja tetap dapat mengimpor bahan miliknya sendiri.</p>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= UNDUH ================= -->
+<section id="unduh">
+  <div class="wrap">
+    <div class="download">
+      <span class="eyebrow" style="color:var(--gold-soft)">Unduh</span>
+      <h2>Coba Panondang di PC gereja</h2>
+      <p>Installer Windows diterbitkan sebagai GitHub Release di repository utama proyek. Unduh versi terbaru, pasang sekali secara manual, dan versi berikutnya dapat diperbarui dari dalam aplikasi lewat tombol Cek Update.</p>
+      <div class="hero-cta">
+        <a class="btn btn-gold" href="https://github.com/hkbpperawang/panondang/releases/latest">Unduh Rilis Terbaru</a>
+        <a class="btn btn-ghost" href="https://github.com/hkbpperawang/panondang">Kode Sumber di GitHub</a>
+      </div>
+      <div class="meta">
+        <span>Versi: <b>Alpha 0.2.2</b></span>
+        <span>Platform: <b>Windows</b></span>
+        <span>Harga: <b>Gratis, tanpa langganan</b></span>
+        <span>Lisensi: <b>GPL-3.0-or-later</b></span>
+      </div>
+      <p style="margin-top:1.4rem; font-size:.98rem">Catatan jujur: installer alpha belum bertanda tangan digital, jadi Windows mungkin menampilkan peringatan SmartScreen saat pemasangan pertama. Pasang hanya dari halaman rilis resmi di atas, dan tetap siapkan cadangan selama masa pilot.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FAQ ================= -->
+<section id="faq" class="alt">
+  <div class="wrap">
+    <span class="eyebrow">Tanya Jawab</span>
+    <h2>Pertanyaan yang sering muncul</h2>
+    <div style="margin-top:2.2rem">
+      <details>
+        <summary>Apakah Panondang benar-benar gratis?</summary>
+        <p>Ya. Tidak ada langganan, watermark, iklan, atau akun wajib. Kodenya terbuka dengan lisensi GPL-3.0-or-later, sehingga gereja dan pengembang lain boleh memakai, mempelajari, dan ikut mengembangkannya.</p>
+      </details>
+      <details>
+        <summary>Apakah hanya untuk gereja HKBP?</summary>
+        <p>Tidak. Pelayanan ini bersifat universal untuk gereja Kristen lintas denominasi. HKBP Perawang adalah tempat pilot pertama, bukan batas penggunanya. Urutan ibadah, istilah, bahasa, dan koleksi nyanyian dapat diatur tiap gereja.</p>
+      </details>
+      <details>
+        <summary>Apakah harus ada internet saat ibadah?</summary>
+        <p>Tidak. Offline adalah keadaan normal Panondang. Internet hanya dipakai sesekali untuk mengunduh paket katalog atau pembaruan aplikasi; schedule, database, media, dan pencarian lagu berjalan lokal di PC gereja.</p>
+      </details>
+      <details>
+        <summary>Bagaimana cara memperbaruinya?</summary>
+        <p>Pasang versi pertama secara manual dari halaman rilis. Sesudah itu, klik tombol <strong>Cek Update</strong> di dalam aplikasi: Panondang memeriksa versi baru, meminta persetujuan, mengunduh dan memverifikasi tanda tangannya, memasang, lalu memulai ulang. Data lokal tetap di PC gereja.</p>
+      </details>
+      <details>
+        <summary>Di mana data gereja kami disimpan?</summary>
+        <p>Di PC gereja sendiri. Schedule, editan, katalog, dan media tersimpan lokal; backup berupa berkas terbuka yang dapat disimpan di flash drive atau penyimpanan pilihan gereja. Tidak ada server pusat yang mengumpulkan data gereja.</p>
+      </details>
+      <details>
+        <summary>Sudah amankah dipakai untuk ibadah Minggu?</summary>
+        <p>Belum untuk diandalkan sendirian. Panondang masih alpha dalam masa pilot, jadi pakailah untuk pengujian dan latihan operator sambil tetap menyiapkan cadangan yang sudah terbiasa. Masukan dari pemakaian nyata sangat membantu mematangkannya.</p>
+      </details>
+      <details>
+        <summary>Bagaimana dengan lirik lagu dan teks Alkitab?</summary>
+        <p>Isi lirik dan terjemahan kitab hanya akan dibagikan bila izin distribusinya jelas, karena software yang gratis tidak otomatis membuat isinya bebas hak cipta. Sementara itu gereja dapat mengimpor bahan miliknya sendiri ke database lokal.</p>
+      </details>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="#atas" aria-label="Panondang, kembali ke atas">
+          <span class="mark" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="24" height="24"><path d="M32 8 L40 33 L55 33 L43 43 L47 58 L32 48 L17 58 L21 43 L9 33 L24 33 Z" fill="#e9b949"/></svg>
+          </span>
+          <span>Panondang<small>Pembawa Terang</small></span>
+        </a>
+        <p style="margin-top:1rem; max-width:26rem">Software proyektor ibadah gratis, aman, legal, dan offline untuk gereja Kristen lintas denominasi. Nama kerja sementara; HKBP Perawang adalah pilot pertamanya.</p>
+      </div>
+      <nav aria-label="Tautan proyek">
+        <h3>Proyek</h3>
+        <ul>
+          <li><a href="https://github.com/hkbpperawang/panondang/releases/latest">Unduh rilis terbaru</a></li>
+          <li><a href="https://github.com/hkbpperawang/panondang">Kode sumber</a></li>
+          <li><a href="#status">Status &amp; peta jalan</a></li>
+          <li><a href="#faq">Tanya jawab</a></li>
+        </ul>
+      </nav>
+      <div>
+        <h3>Prinsip</h3>
+        <ul>
+          <li>Gratis tanpa langganan</li>
+          <li>Offline adalah keadaan normal</li>
+          <li>Data milik gereja</li>
+          <li>Lisensi GPL-3.0-or-later</li>
+        </ul>
+      </div>
+    </div>
+    <p class="foot-base">&copy; <span id="tahun">2026</span> Proyek Panondang. Dibangun dengan Tauri 2 dan Rust, agar setiap gereja dapat beribadah dengan terang yang jelas terbaca.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var y=document.getElementById("tahun");
+  if(y){y.textContent=new Date().getFullYear();}
+
+  var verses=document.querySelectorAll(".verse");
+  var preview=document.getElementById("mock-preview");
+  var live=document.getElementById("mock-live");
+  var show=document.getElementById("mock-show");
+  var current=null;
+
+  function render(el,btn){
+    if(!el||!btn){return;}
+    var lines=btn.getAttribute("data-text").split("\n");
+    var label=btn.getAttribute("data-label");
+    el.innerHTML="";
+    var p=document.createElement("p");
+    lines.forEach(function(line,i){
+      if(i>0){p.appendChild(document.createElement("br"));}
+      p.appendChild(document.createTextNode(line));
+    });
+    var small=document.createElement("small");
+    small.textContent=label;
+    p.appendChild(small);
+    el.appendChild(p);
+  }
+
+  verses.forEach(function(btn){
+    btn.addEventListener("click",function(){
+      verses.forEach(function(b){b.setAttribute("aria-pressed","false");});
+      btn.setAttribute("aria-pressed","true");
+      current=btn;
+      render(preview,btn);
+    });
+    if(btn.getAttribute("aria-pressed")==="true"){current=btn;}
+  });
+
+  if(show){
+    show.addEventListener("click",function(){
+      if(current){render(live,current);}
+    });
+  }
+})();
+</script>
+</body>
+</html>
