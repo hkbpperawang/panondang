@@ -39,7 +39,7 @@
 ## Tahap 4 — Rilis publik gratis
 
 - [ ] Situs unduhan resmi dan checksum.
-- [ ] Panduan migrasi dari software bajakan tanpa menghakimi gereja.
+- [ ] Panduan beralih ke Panondang dengan cara yang ramah bagi operator.
 - [ ] Kanal laporan masalah dan komunitas operator/pengembang.
 - [ ] Paket bahasa dan koleksi tambahan dari berbagai tradisi gereja.
 

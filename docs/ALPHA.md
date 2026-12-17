@@ -1,4 +1,4 @@
-# Panondang Alpha 0.2.1
+# Panondang Alpha 0.2.2
 
 Alpha untuk menguji alur operator, database offline, schedule, media, input
 kamera, dan output proyektor. Belum untuk diandalkan sendirian pada ibadah

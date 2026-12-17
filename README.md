@@ -3,7 +3,7 @@
 > Nama kerja sementara. *Panondang* berarti penerang atau pembawa terang.
 
 Panondang adalah konsep software proyektor ibadah yang **gratis, aman, legal,
-ringan, dan bekerja offline** untuk gereja Kristen dengan kas terbatas.
+ringan, dan bekerja offline** untuk gereja Kristen.
 
 Pelayanan ini bersifat universal. Panondang tidak dikunci untuk HKBP atau
 denominasi mana pun. HKBP Perawang adalah tempat pilot pertama, bukan batas
@@ -12,9 +12,9 @@ koleksi nyanyian, dan tampilannya sendiri.
 
 ## Mengapa dibuat?
 
-Software presentasi ibadah komersial dapat terasa berat bagi gereja kecil,
-terutama dengan model langganan dan kurs mata uang asing. Sebagian gereja
-akhirnya memakai salinan bajakan, yang berisiko secara hukum dan keamanan.
+Software presentasi ibadah komersial dengan model langganan tidak selalu
+sesuai dengan kebutuhan dan pola anggaran setiap gereja. Panondang memberi
+pilihan yang aman dan legal tanpa langganan.
 
 Panondang ingin memberi jalan keluar yang realistis: alat yang cukup sederhana
 untuk operator sukarelawan, cukup jelas untuk jemaat di bangku belakang, dan
@@ -36,7 +36,7 @@ tidak mengunci gereja pada langganan atau server pusat.
 
 ## Status
 
-Alpha 0.2.1 sedang dibangun dengan **Tauri 2 + Rust**, target pertama Windows,
+Alpha 0.2.2 sedang dibangun dengan **Tauri 2 + Rust**, target pertama Windows,
 dengan schedule, database offline, grid slide, media, input kamera, serta dua jendela terpisah untuk operator dan output proyektor. Alpha ini
 untuk pilot dan pengujian operator; belum untuk diandalkan sendirian pada
 ibadah Minggu.
@@ -49,12 +49,11 @@ ibadah Minggu.
 - [Hak atas isi](docs/CONTENT-RIGHTS.md) — aturan lirik, Alkitab, dan paket data.
 - [Update aplikasi](docs/UPDATE.md) — cek, unduh, dan pasang versi baru dari dalam Panondang.
 - [Katalog lagu](docs/KATALOG-LAGU.md) — paket BN, BE, dan KJ dari sumber lirik, diimpor sekali lalu offline.
-- [Alpha 0.2.1](docs/ALPHA.md) — fitur, cara menjalankan, build Windows, dan daftar uji pilot.
+- [Alpha 0.2.2](docs/ALPHA.md) — fitur, cara menjalankan, build Windows, dan daftar uji pilot.
 - [Kontribusi](CONTRIBUTING.md) — cara ikut mengembangkan.
 
 ## Lisensi
 
-Usulan awal lisensi kode adalah **GPLv3**, agar pengembangan turunan tetap
-terbuka. Lisensi final belum dipasang pada tahap konsep ini dan perlu
-diputuskan sebelum rilis publik. Nama dan logo proyek adalah identitas
-terpisah dari lisensi kode.
+Kode Panondang dirilis dengan lisensi **GPL-3.0-or-later** agar pengembangan
+turunan tetap terbuka. Lihat berkas [LICENSE](LICENSE). Nama dan logo proyek
+adalah identitas terpisah dari lisensi kode.

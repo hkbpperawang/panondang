@@ -5,15 +5,15 @@
 
 ## 1. Mimpi dan masalahnya
 
-Banyak gereja Kristen dengan kas terbatas membutuhkan proyektor untuk lirik, ayat,
+Banyak gereja Kristen membutuhkan proyektor untuk lirik, ayat,
 dan pengumuman, tetapi harga langganan software presentasi ibadah terasa berat.
-Sebagian akhirnya memakai software bajakan, yang berisiko dari sisi hukum,
+Pilihan yang aman dan legal perlu tetap terjangkau dan mudah dipakai,
 keamanan komputer, dan kesaksian gereja.
 
 **Panondang** dibuat sebagai software proyektor ibadah yang:
 
 - gratis untuk gereja;
-- aman dan legal, tanpa crack atau aktivasi bajakan;
+- aman dan legal, tanpa aktivasi yang tidak sah;
 - ringan untuk PC gereja yang sederhana;
 - bekerja penuh secara offline;
 - mudah dipelajari operator sukarelawan;
@@ -230,7 +230,7 @@ lisensi dan izin isi perlu ditinjau orang yang berkompeten.
 ### Tahap 4 — Rilis publik gratis
 
 - Situs unduhan resmi, checksum, catatan rilis, dan kanal laporan masalah.
-- Panduan migrasi dari software bajakan tanpa menghakimi gereja.
+- Panduan beralih ke Panondang dengan cara yang ramah bagi operator.
 - Komunitas pengembang dan operator dari berbagai gereja Kristen.
 
 ## 10. Ukuran keberhasilan
@@ -240,7 +240,7 @@ lisensi dan izin isi perlu ditinjau orang yang berkompeten.
 - Teks terbaca dari bagian belakang ruangan.
 - Gereja kecil dapat memasang dan memakai tanpa akun, internet, atau biaya.
 - Schedule dapat dipindahkan antar-PC tanpa terkunci format tertutup.
-- Gereja yang sebelumnya memakai bajakan punya jalan legal yang realistis.
+- Gereja mempunyai pilihan proyektor yang aman, legal, dan realistis.
 
 ## 11. Risiko yang harus dijaga
 
@@ -267,4 +267,4 @@ lisensi dan izin isi perlu ditinjau orang yang berkompeten.
 
 Dibuat 17 Desember 2026 sebagai blueprint awal dari gagasan pengguna:
 software proyektor ibadah gratis, aman, dan legal untuk gereja Kristen yang
-kasnya terbatas, tanpa dikunci pada satu denominasi.
+tanpa dikunci pada satu denominasi.

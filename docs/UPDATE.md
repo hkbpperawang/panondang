@@ -1,6 +1,6 @@
 # Update Panondang dari Dalam Aplikasi
 
-Sejak Alpha 0.2.1, Panondang mempunyai tombol **Cek Update** di operator.
+Sejak Alpha 0.2.2, Panondang mempunyai tombol **Cek Update** di operator.
 
 Alurnya untuk gereja:
 
@@ -18,11 +18,11 @@ setelah versi pertama yang mempunyai updater terpasang.
 Updater membaca manifest publik:
 
 ```text
-https://github.com/hkbpperawang/panondang-releases/releases/latest/download/latest.json
+https://github.com/hkbpperawang/panondang/releases/latest/download/latest.json
 ```
 
-Repository rilis itu khusus berisi installer dan `latest.json`; source code
-dapat tetap private selama masa alpha. Setiap rilis update wajib ditandatangani
+Installer dan `latest.json` diterbitkan sebagai GitHub Release di
+repository utama yang sama dengan source code. Setiap rilis update wajib ditandatangani
 dengan kunci privat updater Panondang. Kunci publiknya tertanam di aplikasi,
 sehingga update yang tidak ditandatangani kunci yang benar akan ditolak.
 
@@ -40,7 +40,7 @@ dan gereja harus memasang installer baru secara manual.
   "platforms": {
     "windows-x86_64": {
       "signature": "isi berkas .sig installer",
-      "url": "https://github.com/hkbpperawang/panondang-releases/releases/download/v0.2.2/Panondang_0.2.2_x64-setup.exe"
+      "url": "https://github.com/hkbpperawang/panondang/releases/download/v0.2.2/Panondang_0.2.2_x64-setup.exe"
     }
   }
 }
