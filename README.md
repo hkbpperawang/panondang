@@ -47,6 +47,7 @@ ibadah Minggu.
 - [Arsitektur data](docs/ARCHITECTURE.md) — katalog default read-only dan edit lokal.
 - [Roadmap](docs/ROADMAP.md) — tahapan dari prototipe sampai rilis publik.
 - [Hak atas isi](docs/CONTENT-RIGHTS.md) — aturan lirik, Alkitab, dan paket data.
+- [Katalog lagu](docs/KATALOG-LAGU.md) — paket BN, BE, dan KJ dari sumber lirik, diimpor sekali lalu offline.
 - [Alpha 0.1](docs/ALPHA.md) — fitur, cara menjalankan, build Windows, dan daftar uji pilot.
 - [Kontribusi](CONTRIBUTING.md) — cara ikut mengembangkan.
 

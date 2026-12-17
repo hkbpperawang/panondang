@@ -31,7 +31,7 @@
 
 - [ ] Installer Windows yang rapi.
 - [ ] Panduan operator Bahasa Indonesia dan video latihan singkat.
-- [ ] Paket koleksi nyanyian dan template pilihan.
+- [x] Paket katalog BN, BE, dan KJ yang diimpor lokal; paket koleksi lain dan template pilihan menyusul.
 - [ ] Impor data milik gereja dan alat migrasi.
 - [ ] Uji PC lama, proyektor 4:3, dan operator pemula.
 

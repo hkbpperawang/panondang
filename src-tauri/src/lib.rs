@@ -1,4 +1,4 @@
-use panondang_core::{LiveState, Schedule};
+use panondang_core::{CataloguePack, LiveState, Schedule};
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -6,6 +6,16 @@ use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder
 
 #[derive(Default)]
 struct LiveStore(Mutex<Option<LiveState>>);
+
+fn catalogue_file(app: &AppHandle) -> Result<PathBuf, String> {
+    let dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| format!("Folder data aplikasi tidak ditemukan: {error}"))?;
+    fs::create_dir_all(&dir)
+        .map_err(|error| format!("Folder data aplikasi tidak dapat dibuat: {error}"))?;
+    Ok(dir.join("catalogue.json"))
+}
 
 fn state_file(app: &AppHandle) -> Result<PathBuf, String> {
     let dir = app
@@ -50,6 +60,35 @@ fn save_state(app: AppHandle, state_json: String) -> Result<(), String> {
         .map_err(|error| format!("State lokal tidak dapat ditulis: {error}"))?;
     fs::rename(&temporary, &path)
         .map_err(|error| format!("State lokal tidak dapat disimpan: {error}"))
+}
+
+/// Muat paket katalog lagu yang sebelumnya diimpor ke PC gereja.
+#[tauri::command]
+fn load_catalogue(app: AppHandle) -> Result<Option<String>, String> {
+    let path = catalogue_file(&app)?;
+    if !path.exists() {
+        return Ok(None);
+    }
+    fs::read_to_string(&path)
+        .map(Some)
+        .map_err(|error| format!("Katalog lagu tidak dapat dibaca: {error}"))
+}
+
+/// Simpan paket katalog lagu secara lokal setelah divalidasi.
+#[tauri::command]
+fn save_catalogue(app: AppHandle, catalogue_json: String) -> Result<usize, String> {
+    let pack: CataloguePack = serde_json::from_str(&catalogue_json)
+        .map_err(|error| format!("Paket katalog tidak valid: {error}"))?;
+    pack.validate()?;
+    let count = pack.song_count();
+
+    let path = catalogue_file(&app)?;
+    let temporary = path.with_extension("json.tmp");
+    fs::write(&temporary, catalogue_json)
+        .map_err(|error| format!("Katalog lagu tidak dapat ditulis: {error}"))?;
+    fs::rename(&temporary, &path)
+        .map_err(|error| format!("Katalog lagu tidak dapat disimpan: {error}"))?;
+    Ok(count)
 }
 
 /// Buka atau fokuskan jendela output proyektor.
@@ -114,6 +153,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             load_state,
             save_state,
+            load_catalogue,
+            save_catalogue,
             open_output,
             publish_live,
             get_live

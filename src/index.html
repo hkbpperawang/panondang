@@ -40,6 +40,7 @@
     </label>
 
     <div class="top-actions">
+      <button id="openCatalogue" type="button">Katalog Lagu</button>
       <button id="openOutput" class="primary" type="button">Buka Output</button>
       <button id="backup" type="button">Backup</button>
       <label class="button-like" for="importFile">Impor</label>
@@ -123,6 +124,40 @@
       <button id="resetSample" class="subtle" type="button">Kembalikan data contoh</button>
     </section>
   </main>
+
+
+  <div id="catalogueModal" class="modal" hidden>
+    <section class="catalogue" role="dialog" aria-modal="true" aria-labelledby="catalogueHeading">
+      <div class="catalogue-head">
+        <div>
+          <h2 id="catalogueHeading">Katalog Lagu</h2>
+          <p id="catalogueStatus">Belum ada katalog. Impor paket BN, BE, dan KJ sekali, lalu pencarian bekerja offline.</p>
+        </div>
+        <div class="catalogue-actions">
+          <label class="button-like" for="catalogueFile">Impor Paket Katalog</label>
+          <input id="catalogueFile" type="file" accept="application/json,.json" hidden>
+          <button id="closeCatalogue" type="button">Tutup</button>
+        </div>
+      </div>
+
+      <div class="catalogue-tools">
+        <select id="catalogueCollection" aria-label="Koleksi lagu">
+          <option value="">Semua kidung</option>
+          <option value="bn">BN — Buku Nyanyian HKBP</option>
+          <option value="be">BE — Buku Ende</option>
+          <option value="kj">KJ — Kidung Jemaat</option>
+        </select>
+        <input id="catalogueSearch" type="search" placeholder="Cari nomor atau judul, mis. BN 594 atau Haleluya">
+      </div>
+
+      <div class="catalogue-grid">
+        <div id="catalogueResults" class="catalogue-results"></div>
+        <div id="catalogueDetail" class="catalogue-detail">
+          <p class="hint">Pilih lagu untuk melihat bait dan menambahkannya ke urutan ibadah.</p>
+        </div>
+      </div>
+    </section>
+  </div>
 
   <script src="app.js"></script>
 </body>

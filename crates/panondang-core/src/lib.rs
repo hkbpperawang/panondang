@@ -205,3 +205,157 @@ mod tests {
         assert_eq!(restored, schedule);
     }
 }
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CatalogueVerse {
+    #[serde(rename = "type")]
+    pub verse_type: String,
+    pub label: Option<String>,
+    pub number: Option<String>,
+    pub lines: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CatalogueSong {
+    pub id: String,
+    pub number: String,
+    pub title: String,
+    pub original_title: Option<String>,
+    pub key: Option<String>,
+    pub verses: Vec<CatalogueVerse>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CatalogueCollection {
+    pub id: String,
+    pub name: String,
+    pub short: String,
+    pub language: String,
+    pub songs: Vec<CatalogueSong>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CataloguePack {
+    pub format: String,
+    pub version: u32,
+    pub name: String,
+    pub generated_at: String,
+    pub source: String,
+    pub collections: Vec<CatalogueCollection>,
+}
+
+impl CataloguePack {
+    pub fn song_count(&self) -> usize {
+        self.collections
+            .iter()
+            .map(|collection| collection.songs.len())
+            .sum()
+    }
+
+    pub fn validate(&self) -> Result<(), String> {
+        if self.format != "panondang-catalogue" {
+            return Err("Format paket katalog tidak dikenal".to_string());
+        }
+        if self.version != 1 {
+            return Err(format!("Versi paket katalog {} belum didukung", self.version));
+        }
+        if self.collections.is_empty() || self.song_count() == 0 {
+            return Err("Paket katalog tidak berisi lagu".to_string());
+        }
+        for collection in &self.collections {
+            for song in &collection.songs {
+                if song.number.trim().is_empty() || song.title.trim().is_empty() {
+                    return Err(format!(
+                        "Lagu pada koleksi {} tidak memiliki nomor atau judul",
+                        collection.short
+                    ));
+                }
+                if song.verses.is_empty()
+                    || song.verses.iter().any(|verse| verse.lines.is_empty())
+                {
+                    return Err(format!(
+                        "Lagu {} {} tidak memiliki bait yang dapat dibaca",
+                        collection.short, song.number
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Cari lagu berdasarkan koleksi, nomor, atau potongan judul.
+    pub fn search<'a>(
+        &'a self,
+        collection_id: Option<&str>,
+        query: &str,
+        limit: usize,
+    ) -> Vec<(&'a CatalogueCollection, &'a CatalogueSong)> {
+        let query = query.trim().to_lowercase();
+        let mut results = Vec::new();
+        for collection in &self.collections {
+            if collection_id.is_some_and(|id| id != collection.id) {
+                continue;
+            }
+            for song in &collection.songs {
+                let haystack = format!(
+                    "{} {} {} {}",
+                    collection.short,
+                    song.number,
+                    song.title,
+                    song.original_title.as_deref().unwrap_or_default()
+                )
+                .to_lowercase();
+                if query.is_empty() || haystack.contains(&query) {
+                    results.push((collection, song));
+                    if results.len() >= limit {
+                        return results;
+                    }
+                }
+            }
+        }
+        results
+    }
+}
+
+#[cfg(test)]
+mod catalogue_tests {
+    use super::*;
+
+    fn sample_pack() -> CataloguePack {
+        CataloguePack {
+            format: "panondang-catalogue".to_string(),
+            version: 1,
+            name: "Contoh".to_string(),
+            generated_at: "2026-12-17T00:00:00Z".to_string(),
+            source: "uji".to_string(),
+            collections: vec![CatalogueCollection {
+                id: "bn".to_string(),
+                name: "Buku Nyanyian HKBP".to_string(),
+                short: "BN".to_string(),
+                language: "Bahasa Indonesia".to_string(),
+                songs: vec![CatalogueSong {
+                    id: "bn-1".to_string(),
+                    number: "1".to_string(),
+                    title: "Hai Bangkitlah Jiwaku".to_string(),
+                    original_title: None,
+                    key: None,
+                    verses: vec![CatalogueVerse {
+                        verse_type: "bait".to_string(),
+                        label: None,
+                        number: Some("1".to_string()),
+                        lines: vec!["Baris contoh".to_string()],
+                    }],
+                }],
+            }],
+        }
+    }
+
+    #[test]
+    fn validates_and_searches_catalogue() {
+        let pack = sample_pack();
+        assert!(pack.validate().is_ok());
+        assert_eq!(pack.song_count(), 1);
+        assert_eq!(pack.search(Some("bn"), "bangkit", 10).len(), 1);
+        assert_eq!(pack.search(Some("kj"), "bangkit", 10).len(), 0);
+    }
+}

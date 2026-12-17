@@ -14,12 +14,13 @@ selama masa pilot.
 - Tema warna dan ukuran huruf.
 - Penyimpanan lokal otomatis di PC gereja.
 - Backup dan impor state dalam berkas JSON.
+- Katalog lagu BN, BE, dan KJ: impor paket sekali, cari nomor/judul offline, pilih bait/refrain, lalu tambahkan ke urutan.
 - Inti Rust terpisah untuk model schedule, navigasi, validasi, dan override lokal.
 
 ## Yang belum ada
 
 - Database SQLite final dan paket katalog online.
-- Koleksi lirik dan Alkitab bawaan.
+- Lirik dan Alkitab bawaan di installer; katalog lagu saat ini diimpor sebagai paket lokal.
 - Gambar/video background dan slide media.
 - Impor PowerPoint/PDF.
 - Stage display, NDI, OBS, remote HP, dan sinkronisasi.

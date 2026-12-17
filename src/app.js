@@ -66,6 +66,8 @@ const sampleState = () => ({
 
 let state = sampleState();
 let saveTimer = null;
+let catalogue = null;
+let selectedCatalogue = null;
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -82,7 +84,13 @@ const els = {
   slideText: $("slideText"),
   preview: $("preview"),
   live: $("live"),
-  saveStatus: $("saveStatus")
+  saveStatus: $("saveStatus"),
+  catalogueModal: $("catalogueModal"),
+  catalogueStatus: $("catalogueStatus"),
+  catalogueCollection: $("catalogueCollection"),
+  catalogueSearch: $("catalogueSearch"),
+  catalogueResults: $("catalogueResults"),
+  catalogueDetail: $("catalogueDetail")
 };
 
 function uid() {
@@ -469,6 +477,254 @@ function bindActions() {
   });
 }
 
+
+function catalogueSongCount() {
+  return catalogue?.collections?.reduce(
+    (total, collection) => total + collection.songs.length,
+    0
+  ) || 0;
+}
+
+function validateCatalogue(pack) {
+  if (pack?.format !== "panondang-catalogue" || pack?.version !== 1) {
+    throw new Error("Format paket katalog tidak dikenal");
+  }
+  if (!Array.isArray(pack.collections) || !pack.collections.length) {
+    throw new Error("Paket katalog tidak berisi koleksi");
+  }
+  for (const collection of pack.collections) {
+    if (!Array.isArray(collection.songs)) {
+      throw new Error(`Koleksi ${collection.short || collection.id} tidak valid`);
+    }
+    for (const song of collection.songs) {
+      if (!song.number || !song.title || !Array.isArray(song.verses) || !song.verses.length) {
+        throw new Error(`Lagu ${collection.short} ${song.number || ""} tidak valid`);
+      }
+    }
+  }
+}
+
+function renderCatalogueStatus() {
+  if (!catalogue) {
+    els.catalogueStatus.textContent =
+      "Belum ada katalog. Impor paket BN, BE, dan KJ sekali, lalu pencarian bekerja offline.";
+    return;
+  }
+  const parts = catalogue.collections.map(
+    (collection) => `${collection.short} ${collection.songs.length}`
+  );
+  els.catalogueStatus.textContent =
+    `${catalogueSongCount().toLocaleString("id-ID")} lagu tersimpan lokal (${parts.join(" • ")}). Pencarian offline, tanpa memuat web.`;
+}
+
+function catalogueMatches() {
+  if (!catalogue) return [];
+  const collectionId = els.catalogueCollection.value;
+  const query = els.catalogueSearch.value.trim().toLowerCase();
+  const results = [];
+  for (const collection of catalogue.collections) {
+    if (collectionId && collection.id !== collectionId) continue;
+    for (const song of collection.songs) {
+      const haystack =
+        `${collection.short} ${song.number} ${song.title} ${song.original_title || ""}`
+          .toLowerCase();
+      if (!query || haystack.includes(query)) {
+        results.push({ collection, song });
+        if (results.length >= 100) return results;
+      }
+    }
+  }
+  return results;
+}
+
+function verseLabel(verse, index) {
+  if (verse.type === "reff" || verse.type === "refrain") return "Refrain";
+  if (verse.label) return verse.label.replace(/:$/, "");
+  if (verse.number) return `Bait ${verse.number}`;
+  return `Bagian ${index + 1}`;
+}
+
+function renderCatalogueDetail() {
+  els.catalogueDetail.replaceChildren();
+  if (!selectedCatalogue) {
+    const hint = document.createElement("p");
+    hint.className = "hint";
+    hint.textContent = catalogue
+      ? "Pilih lagu untuk melihat bait dan menambahkannya ke urutan ibadah."
+      : "Impor paket katalog terlebih dahulu.";
+    els.catalogueDetail.append(hint);
+    return;
+  }
+
+  const { collection, song } = selectedCatalogue;
+  const heading = document.createElement("h3");
+  heading.textContent = `${collection.short} ${song.number} — ${song.title}`;
+  const meta = document.createElement("div");
+  meta.className = "meta";
+  meta.textContent = [
+    collection.name,
+    collection.language,
+    song.key ? `Nada dasar ${song.key}` : "",
+    song.original_title || ""
+  ].filter(Boolean).join(" • ");
+  els.catalogueDetail.append(heading, meta);
+
+  const checkboxes = [];
+  song.verses.forEach((verse, index) => {
+    const label = document.createElement("label");
+    label.className = "verse-choice";
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = true;
+    checkbox.dataset.index = String(index);
+    checkboxes.push(checkbox);
+
+    const content = document.createElement("span");
+    const title = document.createElement("strong");
+    title.textContent = verseLabel(verse, index);
+    const text = document.createElement("p");
+    text.textContent = verse.lines.join("\n");
+    content.append(title, text);
+    label.append(checkbox, content);
+    els.catalogueDetail.append(label);
+  });
+
+  const add = document.createElement("button");
+  add.type = "button";
+  add.className = "primary catalogue-add";
+  add.textContent = "Tambahkan bait terpilih ke urutan ibadah";
+  add.addEventListener("click", () => {
+    const chosen = checkboxes
+      .filter((checkbox) => checkbox.checked)
+      .map((checkbox) => Number(checkbox.dataset.index));
+    if (!chosen.length) return;
+
+    const item = {
+      id: uid(),
+      kind: `${collection.short} • ${collection.name}`,
+      title: `${collection.short} ${song.number} — ${song.title}`,
+      slides: chosen.map((index) => ({
+        label: verseLabel(song.verses[index], index),
+        text: song.verses[index].lines.join("\n")
+      }))
+    };
+    state.schedule.items.splice(state.selected.item + 1, 0, item);
+    state.selected = { item: state.selected.item + 1, slide: 0 };
+    render();
+    queueSave();
+    els.catalogueModal.hidden = true;
+  });
+  els.catalogueDetail.append(add);
+}
+
+function renderCatalogueResults() {
+  renderCatalogueStatus();
+  els.catalogueResults.replaceChildren();
+  const matches = catalogueMatches();
+
+  if (!catalogue) {
+    const hint = document.createElement("p");
+    hint.className = "hint";
+    hint.textContent = "Paket katalog belum diimpor ke PC ini.";
+    els.catalogueResults.append(hint);
+    renderCatalogueDetail();
+    return;
+  }
+  if (!matches.length) {
+    const hint = document.createElement("p");
+    hint.className = "hint";
+    hint.textContent = "Lagu tidak ditemukan.";
+    els.catalogueResults.append(hint);
+    return;
+  }
+
+  for (const match of matches) {
+    const { collection, song } = match;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className =
+      selectedCatalogue?.collection.id === collection.id &&
+      selectedCatalogue?.song.id === song.id
+        ? "active"
+        : "";
+    const kind = document.createElement("span");
+    kind.className = "kind";
+    kind.textContent = `${collection.short} ${song.number}`;
+    const title = document.createElement("div");
+    title.textContent = song.title;
+    const meta = document.createElement("small");
+    meta.textContent = `${song.verses.length} bait/bagian${song.key ? ` • ${song.key}` : ""}`;
+    button.append(kind, title, meta);
+    button.addEventListener("click", () => {
+      selectedCatalogue = match;
+      renderCatalogueResults();
+      renderCatalogueDetail();
+    });
+    els.catalogueResults.append(button);
+  }
+}
+
+async function loadCatalogue() {
+  try {
+    let json = null;
+    if (invoke) {
+      json = await invoke("load_catalogue");
+    } else {
+      json = localStorage.getItem("panondang-catalogue");
+    }
+    if (json) {
+      const pack = JSON.parse(json);
+      validateCatalogue(pack);
+      catalogue = pack;
+    }
+  } catch (error) {
+    console.error(error);
+  }
+  renderCatalogueResults();
+}
+
+function bindCatalogue() {
+  $("openCatalogue").addEventListener("click", () => {
+    els.catalogueModal.hidden = false;
+    renderCatalogueResults();
+    els.catalogueSearch.focus();
+  });
+  $("closeCatalogue").addEventListener("click", () => {
+    els.catalogueModal.hidden = true;
+  });
+  els.catalogueModal.addEventListener("click", (event) => {
+    if (event.target === els.catalogueModal) els.catalogueModal.hidden = true;
+  });
+  els.catalogueCollection.addEventListener("change", renderCatalogueResults);
+  els.catalogueSearch.addEventListener("input", renderCatalogueResults);
+
+  $("catalogueFile").addEventListener("change", async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      els.catalogueStatus.textContent = "Mengimpor katalog ke PC ini…";
+      const json = await file.text();
+      const pack = JSON.parse(json);
+      validateCatalogue(pack);
+      if (invoke) {
+        await invoke("save_catalogue", { catalogueJson: json });
+      } else {
+        localStorage.setItem("panondang-catalogue", json);
+      }
+      catalogue = pack;
+      selectedCatalogue = null;
+      renderCatalogueResults();
+      renderCatalogueDetail();
+    } catch (error) {
+      console.error(error);
+      els.catalogueStatus.textContent =
+        "Impor katalog gagal. Pastikan berkasnya paket katalog Panondang yang benar.";
+    } finally {
+      event.target.value = "";
+    }
+  });
+}
+
 async function loadState() {
   try {
     let json = null;
@@ -492,4 +748,6 @@ async function loadState() {
 
 bindEditor();
 bindActions();
+bindCatalogue();
 loadState();
+loadCatalogue();
