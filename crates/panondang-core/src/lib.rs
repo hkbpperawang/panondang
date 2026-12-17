@@ -1,0 +1,207 @@
+//! Inti data Panondang.
+//!
+//! Crate ini sengaja tidak bergantung pada Tauri atau sistem operasi, supaya
+//! aturan schedule dan override lokal dapat diuji cepat di mana saja.
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Slide {
+    pub label: String,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScheduleItem {
+    pub id: String,
+    pub kind: String,
+    pub title: String,
+    pub slides: Vec<Slide>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Schedule {
+    pub name: String,
+    pub items: Vec<ScheduleItem>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LiveMode {
+    Slide,
+    Black,
+    Logo,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LiveState {
+    pub mode: LiveMode,
+    pub item_index: usize,
+    pub slide_index: usize,
+    pub kind: String,
+    pub title: String,
+    pub label: String,
+    pub text: String,
+    pub church_name: String,
+    pub theme: String,
+    pub font_scale: u16,
+}
+
+impl Schedule {
+    /// Jumlah seluruh slide dari semua item.
+    pub fn slide_count(&self) -> usize {
+        self.items.iter().map(|item| item.slides.len()).sum()
+    }
+
+    /// Posisi berikutnya dalam urutan ibadah, atau `None` bila sudah terakhir.
+    pub fn next_position(&self, item_index: usize, slide_index: usize) -> Option<(usize, usize)> {
+        let item = self.items.get(item_index)?;
+        if slide_index + 1 < item.slides.len() {
+            return Some((item_index, slide_index + 1));
+        }
+        let next_item = item_index + 1;
+        if self
+            .items
+            .get(next_item)
+            .is_some_and(|next| !next.slides.is_empty())
+        {
+            return Some((next_item, 0));
+        }
+        None
+    }
+
+    /// Posisi sebelumnya dalam urutan ibadah, atau `None` bila sudah pertama.
+    pub fn previous_position(
+        &self,
+        item_index: usize,
+        slide_index: usize,
+    ) -> Option<(usize, usize)> {
+        if slide_index > 0 {
+            return Some((item_index, slide_index - 1));
+        }
+        if item_index == 0 {
+            return None;
+        }
+        let previous_item = item_index - 1;
+        let last_slide = self.items.get(previous_item)?.slides.len().checked_sub(1)?;
+        Some((previous_item, last_slide))
+    }
+
+    /// Periksa schedule sebelum disimpan atau ditampilkan.
+    pub fn validate(&self) -> Result<(), String> {
+        if self.name.trim().is_empty() {
+            return Err("Nama schedule tidak boleh kosong".to_string());
+        }
+        if self.items.is_empty() {
+            return Err("Schedule harus memiliki minimal satu item".to_string());
+        }
+        for item in &self.items {
+            if item.id.trim().is_empty() || item.title.trim().is_empty() {
+                return Err("Setiap item harus memiliki id dan judul".to_string());
+            }
+            if item.slides.is_empty() {
+                return Err(format!("Item '{}' belum memiliki slide", item.title));
+            }
+            for slide in &item.slides {
+                if slide.text.trim().is_empty() {
+                    return Err(format!(
+                        "Slide '{}' pada item '{}' masih kosong",
+                        slide.label, item.title
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Gabungkan item katalog default dengan suntingan lokal gereja.
+///
+/// Katalog bersifat read-only. Bila gereja menyunting item katalog, suntingan
+/// disimpan sebagai override lokal dan selalu menang atas katalog, termasuk
+/// setelah katalog diperbarui.
+pub fn apply_local_override(
+    catalogue_item: &ScheduleItem,
+    local_override: Option<&ScheduleItem>,
+) -> ScheduleItem {
+    local_override.cloned().unwrap_or_else(|| catalogue_item.clone())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample_schedule() -> Schedule {
+        Schedule {
+            name: "Ibadah Minggu".to_string(),
+            items: vec![
+                ScheduleItem {
+                    id: "pembuka".to_string(),
+                    kind: "Pembuka".to_string(),
+                    title: "Selamat Datang".to_string(),
+                    slides: vec![Slide {
+                        label: "Sampul".to_string(),
+                        text: "Selamat Datang".to_string(),
+                    }],
+                },
+                ScheduleItem {
+                    id: "lagu-1".to_string(),
+                    kind: "Lagu".to_string(),
+                    title: "Nyanyian Contoh".to_string(),
+                    slides: vec![
+                        Slide {
+                            label: "Bait 1".to_string(),
+                            text: "Bait pertama".to_string(),
+                        },
+                        Slide {
+                            label: "Bait 2".to_string(),
+                            text: "Bait kedua".to_string(),
+                        },
+                    ],
+                },
+            ],
+        }
+    }
+
+    #[test]
+    fn navigates_across_items() {
+        let schedule = sample_schedule();
+        assert_eq!(schedule.slide_count(), 3);
+        assert_eq!(schedule.next_position(0, 0), Some((1, 0)));
+        assert_eq!(schedule.next_position(1, 0), Some((1, 1)));
+        assert_eq!(schedule.next_position(1, 1), None);
+        assert_eq!(schedule.previous_position(1, 0), Some((0, 0)));
+        assert_eq!(schedule.previous_position(0, 0), None);
+    }
+
+    #[test]
+    fn validates_schedule() {
+        assert!(sample_schedule().validate().is_ok());
+
+        let mut empty = sample_schedule();
+        empty.items.clear();
+        assert!(empty.validate().is_err());
+    }
+
+    #[test]
+    fn local_override_wins_over_catalogue() {
+        let schedule = sample_schedule();
+        let catalogue = &schedule.items[1];
+        let mut edited = catalogue.clone();
+        edited.slides[0].text = "Suntingan gereja lokal".to_string();
+
+        let merged = apply_local_override(catalogue, Some(&edited));
+        assert_eq!(merged.slides[0].text, "Suntingan gereja lokal");
+
+        let original = apply_local_override(catalogue, None);
+        assert_eq!(original.slides[0].text, "Bait pertama");
+    }
+
+    #[test]
+    fn schedule_round_trips_through_json() {
+        let schedule = sample_schedule();
+        let json = serde_json::to_string(&schedule).expect("serialize");
+        let restored: Schedule = serde_json::from_str(&json).expect("deserialize");
+        assert_eq!(restored, schedule);
+    }
+}

@@ -1,0 +1,1 @@
+{"description":"Software proyektor ibadah gratis, aman, legal, dan offline","devDependencies":{"@tauri-apps/cli":"^2"},"name":"panondang","private":true,"scripts":{"build":"tauri build","dev":"python3 -m http.server 4173 --directory src","tauri":"tauri"},"version":"0.1.0"}

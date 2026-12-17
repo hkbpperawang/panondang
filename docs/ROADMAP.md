@@ -11,13 +11,13 @@
 
 ## Tahap 1 — Aplikasi desktop alpha
 
-- [ ] Scaffold Tauri 2 + Rust.
-- [ ] Jendela operator dan output proyektor.
-- [ ] Schedule urutan ibadah.
-- [ ] Lagu per bait/refrain dan ayat Alkitab.
-- [ ] Gambar, pengumuman, layar hitam, dan logo.
-- [ ] Tema dasar dengan huruf besar dan kontras tinggi.
-- [ ] SQLite lokal, autosave, backup, dan pemulihan schedule.
+- [x] Scaffold Tauri 2 + Rust.
+- [x] Jendela operator dan output proyektor.
+- [x] Schedule urutan ibadah.
+- [x] Lagu per bait/refrain dan ayat sebagai item/slide yang dapat diedit.
+- [ ] Gambar/media; pengumuman teks, layar hitam, dan logo sudah ada.
+- [x] Tema dasar dengan huruf besar dan kontras tinggi.
+- [ ] SQLite lokal final; autosave berkas lokal, backup, impor, dan pemulihan schedule sudah ada.
 - [ ] Uji pada PC dan proyektor gereja pilot.
 
 ## Tahap 2 — Pilot ibadah nyata

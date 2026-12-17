@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panondang — Operator</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">✦</div>
+      <div>
+        <h1>Panondang</h1>
+        <p>Operator proyektor ibadah • alpha • offline</p>
+      </div>
+    </div>
+
+    <label class="field grow">
+      <span>Nama acara</span>
+      <input id="scheduleName" type="text" autocomplete="off">
+    </label>
+    <label class="field">
+      <span>Nama gereja</span>
+      <input id="churchName" type="text" autocomplete="off" placeholder="Nama gereja">
+    </label>
+    <label class="field compact">
+      <span>Tema</span>
+      <select id="theme">
+        <option value="navy">Biru malam</option>
+        <option value="emerald">Emerald</option>
+        <option value="maroon">Marun</option>
+        <option value="dawn">Fajar</option>
+        <option value="contrast">Kontras tinggi</option>
+      </select>
+    </label>
+    <label class="field compact">
+      <span>Ukuran huruf</span>
+      <input id="fontScale" type="range" min="70" max="140" step="5">
+    </label>
+
+    <div class="top-actions">
+      <button id="openOutput" class="primary" type="button">Buka Output</button>
+      <button id="backup" type="button">Backup</button>
+      <label class="button-like" for="importFile">Impor</label>
+      <input id="importFile" type="file" accept="application/json,.json" hidden>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel" aria-labelledby="scheduleHeading">
+      <div class="panel-head">
+        <h2 id="scheduleHeading">Urutan Ibadah</h2>
+        <button id="addItem" type="button">+ Item</button>
+      </div>
+      <input id="search" class="search" type="search" placeholder="Cari judul, jenis, nomor lagu…">
+      <div id="scheduleList" class="list"></div>
+      <div class="row-actions">
+        <button id="moveItemUp" type="button">↑ Naik</button>
+        <button id="moveItemDown" type="button">↓ Turun</button>
+        <button id="deleteItem" class="danger" type="button">Hapus item</button>
+      </div>
+      <p class="hint">Semua perubahan tersimpan lokal di PC ini. Tidak ada akun dan tidak ada data yang dikirim ke server proyek.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="slidesHeading">
+      <div class="panel-head">
+        <h2 id="slidesHeading">Slide / Bait</h2>
+        <button id="addSlide" type="button">+ Slide</button>
+      </div>
+      <div id="slideList" class="list slides"></div>
+      <div class="row-actions">
+        <button id="deleteSlide" class="danger" type="button">Hapus slide</button>
+      </div>
+
+      <form id="editor" class="editor">
+        <h2>Edit Item Terpilih</h2>
+        <label>
+          <span>Jenis / sumber</span>
+          <input id="itemKind" type="text" placeholder="Mis. Lagu, Bacaan, Khotbah, Pengumuman">
+        </label>
+        <label>
+          <span>Judul</span>
+          <input id="itemTitle" type="text" placeholder="Judul item">
+        </label>
+        <label>
+          <span>Label slide</span>
+          <input id="slideLabel" type="text" placeholder="Mis. Bait 1, Refrain, Ayat 1">
+        </label>
+        <label>
+          <span>Isi slide</span>
+          <textarea id="slideText" rows="7" placeholder="Tulis lirik, ayat, atau pengumuman di sini"></textarea>
+        </label>
+        <p class="hint">Pisahkan bait menjadi slide sendiri supaya huruf tetap besar dan terbaca dari belakang.</p>
+      </form>
+    </section>
+
+    <section class="panel output-panel" aria-labelledby="outputHeading">
+      <div class="panel-head">
+        <h2 id="outputHeading">Preview &amp; Live</h2>
+        <span id="saveStatus" class="save-status">Siap</span>
+      </div>
+
+      <div class="screen-label">Preview</div>
+      <div id="preview" class="screen theme-navy"></div>
+
+      <div class="screen-label live-label">● Live ke proyektor</div>
+      <div id="live" class="screen theme-navy"></div>
+
+      <div class="controls">
+        <button id="goLive" class="go" type="button">TAMPILKAN</button>
+        <button id="black" class="dark" type="button">LAYAR HITAM</button>
+        <button id="logo" class="gold" type="button">LOGO GEREJA</button>
+        <button id="previous" type="button">← SEBELUMNYA</button>
+        <button id="next" class="wide" type="button">SLIDE BERIKUTNYA →</button>
+      </div>
+
+      <p class="hint">
+        Shortcut: <kbd>Spasi</kbd>/<kbd>→</kbd> berikutnya,
+        <kbd>←</kbd> sebelumnya, <kbd>Enter</kbd> tampilkan,
+        <kbd>B</kbd> hitam, <kbd>L</kbd> logo.
+      </p>
+      <button id="resetSample" class="subtle" type="button">Kembalikan data contoh</button>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

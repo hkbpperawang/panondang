@@ -1,0 +1,11 @@
+[package]
+name = "panondang-core"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Inti data Panondang: schedule, slide, navigasi, dan override lokal"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
