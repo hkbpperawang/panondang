@@ -37,7 +37,7 @@
   },
   "identifier": "org.panondang.desktop",
   "productName": "Panondang",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU3NTMwMEIzMjFBRDY1MUQKUldRZFphMGhzd0JUVjJ1QVdubmdYM2YyYW5Rc3FEL094MHBqZXZLQzcxbDQ3cFk0WlF2cmJ1NVYK",

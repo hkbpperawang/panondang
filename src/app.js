@@ -1341,6 +1341,31 @@ async function loadState() {
   els.saveStatus.textContent = invoke ? "Data lokal dimuat" : "Mode browser";
 }
 
+function bindMenu() {
+  const button = $("menuButton");
+  const menu = $("mainMenu");
+  if (!button || !menu) return;
+  const setOpen = (open) => {
+    menu.hidden = !open;
+    button.setAttribute("aria-expanded", String(open));
+  };
+  button.addEventListener("click", (event) => {
+    event.stopPropagation();
+    setOpen(menu.hidden);
+  });
+  menu.addEventListener("click", () => setOpen(false));
+  document.addEventListener("click", (event) => {
+    if (!menu.hidden && !menu.contains(event.target) && event.target !== button) setOpen(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !menu.hidden) {
+      setOpen(false);
+      button.focus();
+    }
+  });
+}
+
+bindMenu();
 bindEditor();
 bindActions();
 bindCatalogue();

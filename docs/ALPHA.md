@@ -1,8 +1,14 @@
-# Panondang Alpha 0.2.2
+# Panondang Alpha 0.2.3
 
 Alpha untuk menguji alur operator, database offline, schedule, media, input
 kamera, dan output proyektor. Belum untuk diandalkan sendirian pada ibadah
 Minggu; software lama tetap menjadi cadangan selama masa pilot.
+
+Alpha 0.2.3 memperbaiki tata letak operator: panel tidak lagi tumpang
+tindih atau terpotong pada berbagai ukuran jendela dan skala tampilan
+Windows (diuji 1920x1080 sampai 1024x768), dan aksi Database, Buka Output,
+Cek Update, Backup, serta Impor kini berada di menu hamburger (☰) di kiri
+atas agar bar atas tidak penuh tombol.
 
 Antarmuka awal mengikuti pola kerja yang familiar bagi operator EasyWorship
 dan ProPresenter: schedule di kiri, grid slide di tengah, preview/live di

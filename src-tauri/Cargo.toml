@@ -1,6 +1,6 @@
 [package]
 name = "panondang"
-version = "0.2.2"
+version = "0.2.3"
 description = "Software proyektor ibadah gratis, aman, legal, dan offline"
 authors = ["Komunitas Panondang"]
 edition.workspace = true

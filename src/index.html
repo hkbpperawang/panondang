@@ -8,6 +8,17 @@
 </head>
 <body>
   <header class="topbar">
+    <div class="menu-wrap">
+      <button id="menuButton" class="menu-button" type="button" aria-label="Menu utama" aria-haspopup="true" aria-expanded="false" aria-controls="mainMenu">☰</button>
+      <nav id="mainMenu" class="main-menu" aria-label="Menu utama" hidden>
+        <button id="openCatalogue" type="button">Database</button>
+        <button id="openOutput" class="primary" type="button">Buka Output</button>
+        <button id="checkUpdate" type="button">Cek Update</button>
+        <button id="backup" type="button">Backup</button>
+        <label class="button-like" for="importFile">Impor</label>
+        <input id="importFile" type="file" accept="application/json,.json" hidden>
+      </nav>
+    </div>
     <div class="brand">
       <div class="mark" aria-hidden="true">✦</div>
       <div>
@@ -39,14 +50,6 @@
       <input id="fontScale" type="range" min="70" max="140" step="5">
     </label>
 
-    <nav class="top-actions" aria-label="Aksi utama">
-      <button id="openCatalogue" type="button">Database</button>
-      <button id="openOutput" class="primary" type="button">Buka Output</button>
-      <button id="checkUpdate" type="button">Cek Update</button>
-      <button id="backup" type="button">Backup</button>
-      <label class="button-like" for="importFile">Impor</label>
-      <input id="importFile" type="file" accept="application/json,.json" hidden>
-    </nav>
   </header>
 
   <main class="workspace">
