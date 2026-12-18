@@ -1,8 +1,14 @@
-# Panondang Alpha 0.2.3
+# Panondang Alpha 0.2.4
 
 Alpha untuk menguji alur operator, database offline, schedule, media, input
 kamera, dan output proyektor. Belum untuk diandalkan sendirian pada ibadah
 Minggu; software lama tetap menjadi cadangan selama masa pilot.
+
+Alpha 0.2.4 membuat antarmuka operator lebih padat: kotak panel, bar atas,
+daftar schedule/database, kartu bait, editor, preview/live, dan strip
+database/media dikecilkan agar lebih banyak isi muat di layar tanpa
+tumpang tindih (diuji 1920x1080 sampai 1024x768). Ukuran huruf output
+proyektor tidak berubah, tetap besar dan terbaca dari bangku belakang.
 
 Alpha 0.2.3 memperbaiki tata letak operator: panel tidak lagi tumpang
 tindih atau terpotong pada berbagai ukuran jendela dan skala tampilan

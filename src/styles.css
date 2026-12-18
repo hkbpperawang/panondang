@@ -340,3 +340,165 @@ button.gold { background: var(--gold); border-color: var(--gold); color: #2a1c03
   .database-card small { display: none; }
   .database-card strong { font-size: 12.5px; }
 }
+
+/* Alpha 0.2.4 compact operator density (user: boxes too big).
+   Operator chrome only; projector output typography stays large below. */
+body { font-size: 13.5px; }
+button, .button-like { border-radius: 7px; padding: 5px 9px; font-size: 13px; }
+input, select, textarea { border-radius: 7px; padding: 6px 8px; font-size: 13px; }
+textarea { line-height: 1.35; }
+h2 { font-size: 11px; }
+.hint { font-size: 11px; line-height: 1.4; }
+
+.topbar { min-height: 54px; gap: 6px 9px; padding: 6px 10px; }
+.menu-button { width: 34px; height: 34px; font-size: 17px; }
+.main-menu { top: calc(100% + 6px); width: 220px; gap: 2px; padding: 6px; border-radius: 10px; }
+.main-menu button, .main-menu .button-like { padding: 7px 10px; font-size: 13.5px; }
+.brand { gap: 8px; }
+.mark { width: 32px; height: 32px; border-radius: 8px; font-size: 17px; }
+.brand h1 { font-size: 17px; }
+.brand p { font-size: 10.5px; }
+.field { gap: 2px; flex: 1 1 120px; min-width: 110px; max-width: 260px; }
+.field.grow { flex: 1.4 1 150px; }
+.field.compact { flex: 0 1 120px; min-width: 96px; }
+.field span, .editor label span { font-size: 9px; }
+
+.workspace {
+  grid-template-columns: minmax(200px, 238px) minmax(0, 1fr) minmax(272px, 320px);
+  grid-template-rows: minmax(0, 1fr) 168px;
+  gap: 7px; padding: 7px;
+}
+.left-rail { gap: 7px; }
+.right-rail { gap: 7px; }
+.panel { border-radius: 10px; padding: 8px; }
+.panel-head { gap: 6px; margin-bottom: 6px; }
+.search { margin-bottom: 6px; }
+.list { gap: 4px; }
+.list button { padding: 6px 8px; line-height: 1.25; font-size: 13px; }
+.list .kind { font-size: 9.5px; }
+.list small { font-size: 11.5px; margin-top: 1px; }
+.row-actions { gap: 5px; margin-top: 6px; }
+.row-actions button { padding: 5px 6px; }
+
+.center-stage { border-radius: 10px; padding: 8px; gap: 7px; }
+.stage-head { gap: 6px 10px; }
+.stage-kind { font-size: 10px; }
+.stage-head h2 { font-size: 16px; }
+.stage-head p { margin-top: 2px; font-size: 11.5px; }
+.stage-actions { gap: 5px; }
+.slide-grid {
+  min-height: 150px;
+  grid-template-columns: repeat(auto-fill, minmax(min(168px, 100%), 1fr));
+  gap: 7px;
+}
+.slide-card { border-radius: 9px; padding: 5px; }
+.slide-card .screen { border-radius: 6px; padding: 10px; }
+.slide-card .screen .screen-kind { font-size: 8px; margin-bottom: 3px; }
+.slide-card .screen .screen-body { font-size: clamp(12px, 1.05vw, 16px); }
+.slide-card-foot { gap: 5px; padding: 4px 1px 0; }
+.slide-card-foot strong { font-size: 11.5px; }
+.include-toggle { width: 26px; height: 22px; border-radius: 6px; }
+
+.editor { gap: 6px; padding-top: 7px; }
+.editor-title { gap: 4px 8px; }
+.badge { padding: 2px 6px; font-size: 10px; }
+.editor label { gap: 2px; }
+.editor textarea { height: 58px; }
+.editor-actions { gap: 4px; }
+
+.screen-label { font-size: 9.5px; margin: 2px 0 4px; }
+.live-label { margin-top: 7px; }
+.save-status { font-size: 10.5px; }
+.screen { border-radius: 9px; padding: 14px; }
+.screen .screen-kind { font-size: 10px; margin-bottom: 6px; }
+.screen .screen-body { font-size: calc(clamp(17px, 1.9vw, 30px) * var(--font-scale)); line-height: 1.24; }
+.controls { gap: 6px; margin-top: 7px; }
+.controls button { padding: 7px 6px; font-size: 13px; }
+.input-preview { border-radius: 8px; margin-top: 5px; }
+.audio-panel audio { height: 32px; }
+
+.media-strip { gap: 6px; }
+.media-head { gap: 6px 10px; }
+.media-head p { margin-top: 2px; font-size: 11px; }
+.media-tools { gap: 5px; flex-basis: 340px; }
+.media-tools input[type="search"] { flex-basis: 130px; min-width: 110px; max-width: 220px; }
+.database-strip { gap: 6px; padding-bottom: 2px; }
+.database-card { flex-basis: 150px; padding: 6px; }
+.database-card .thumb { min-height: 26px; border-radius: 6px; }
+.database-card strong { margin-top: 4px; font-size: 11.5px; line-height: 1.25; }
+.database-card small { font-size: 10.5px; margin-top: 1px; line-height: 1.3; }
+.database-card .row-actions { margin-top: 4px; }
+.database-card .row-actions button { padding: 3px 6px; font-size: 12px; }
+
+.modal { padding: 14px; }
+.catalogue { border-radius: 14px; padding: 12px; gap: 10px; }
+.catalogue-head { gap: 10px; }
+.catalogue-head h2 { font-size: 17px; }
+.catalogue-head p { margin-top: 3px; font-size: 12.5px; }
+.catalogue-actions { gap: 6px; }
+.catalogue-tools { grid-template-columns: 230px 1fr; gap: 7px; }
+.catalogue-grid { grid-template-columns: minmax(260px, 380px) 1fr; gap: 10px; }
+.catalogue-results, .catalogue-detail { border-radius: 10px; padding: 8px; }
+.catalogue-results { gap: 4px; }
+.catalogue-detail h3 { font-size: 18px; }
+.catalogue-detail .meta { margin-bottom: 10px; }
+.verse-choice { gap: 8px; border-radius: 9px; padding: 8px; margin-bottom: 6px; }
+.verse-choice input { width: 17px; height: 17px; }
+.verse-choice p { margin-top: 3px; line-height: 1.45; }
+.catalogue-add { padding: 10px; }
+.database-edit { gap: 6px; margin-top: 10px; padding-top: 10px; }
+
+/* Projector output stays large and readable. */
+.output-screen { padding: 6vh 7vw; border-radius: 0; }
+.output-screen .screen-body { font-size: calc(clamp(34px, 5.2vw, 84px) * var(--font-scale)); line-height: 1.28; }
+.output-screen .screen-kind { font-size: clamp(14px, 1.5vw, 24px); margin-bottom: 11px; }
+
+@media (max-width: 1500px) {
+  .workspace {
+    grid-template-columns: minmax(196px, 220px) minmax(0, 1fr) minmax(264px, 292px);
+    grid-template-rows: minmax(0, 1fr) 164px;
+  }
+}
+@media (max-width: 1180px) {
+  .workspace {
+    grid-template-columns: minmax(196px, 228px) minmax(0, 1fr);
+    grid-template-rows: minmax(460px, auto) auto 190px;
+  }
+  .right-rail { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
+  .center-stage { min-height: 460px; }
+  .slide-grid { min-height: 150px; }
+}
+@media (max-height: 940px) and (min-width: 1181px) {
+  .database-card strong { font-size: 11.5px; }
+}
+@media (max-height: 820px) and (min-width: 1181px) {
+  .workspace { grid-template-rows: minmax(0, 1fr) 150px; }
+  .editor textarea { height: 44px; }
+  .slide-grid { min-height: 124px; }
+  .slide-card .screen { padding: 8px; }
+  .slide-card .screen .screen-body { font-size: 13px; }
+}
+
+/* 0.2.4 density pass 2: keep database card actions and live controls visible. */
+.workspace { grid-template-columns: minmax(200px, 238px) minmax(0, 1fr) minmax(264px, 300px); grid-template-rows: minmax(0, 1fr) 176px; }
+.database-card .thumb { flex: none; height: 34px; min-height: 0; }
+.database-card strong, .database-card small, .database-card .row-actions { flex: none; }
+@media (max-width: 1500px) {
+  .workspace {
+    grid-template-columns: minmax(192px, 212px) minmax(0, 1fr) minmax(252px, 272px);
+    grid-template-rows: minmax(0, 1fr) 172px;
+  }
+}
+@media (max-height: 820px) and (min-width: 1181px) {
+  .workspace { grid-template-rows: minmax(0, 1fr) 158px; }
+  .database-card .thumb { height: 24px; }
+}
+.right-rail > .panel { flex: none; }
+.workspace { grid-template-rows: minmax(0, 1fr) 184px; }
+.database-card .thumb { height: 26px; }
+.database-card small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1500px) { .workspace { grid-template-rows: minmax(0, 1fr) 172px; } }
+@media (max-height: 820px) and (min-width: 1181px) {
+  .workspace { grid-template-rows: minmax(0, 1fr) 158px; }
+  .database-card .thumb { height: 20px; }
+}
