@@ -23,4 +23,4 @@ legal, dan gratis.
 ## Bahasa
 
 Dokumentasi awal memakai Bahasa Indonesia sederhana. Paket bahasa lain sangat
-diterima.
+diterima..
