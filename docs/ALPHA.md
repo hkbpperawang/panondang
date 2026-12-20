@@ -1,8 +1,16 @@
-# Panondang Alpha 0.2.4
+# Panondang Alpha 0.2.5
 
 Alpha untuk menguji alur operator, database offline, schedule, media, input
 kamera, dan output proyektor. Belum untuk diandalkan sendirian pada ibadah
 Minggu; software lama tetap menjadi cadangan selama masa pilot.
+
+Alpha 0.2.5 adalah rilis pengerasan keamanan sebelum redesign UI: impor
+backup/katalog/media divalidasi dan dibatasi ukurannya, teks impor tidak
+pernah dirender sebagai HTML, CSP Tauri diperketat, izin jendela output
+dipisah dari operator (updater hanya di operator), penulisan data lokal
+atomik dengan fsync, serta `SECURITY.md`, `docs/KEAMANAN.md`, dan Dependabot
+ditambahkan. Tampilan dan alur operator tidak berubah. Detail dan pekerjaan
+keamanan yang masih terbuka ada di [Keamanan](KEAMANAN.md).
 
 Alpha 0.2.4 membuat antarmuka operator lebih padat: kotak panel, bar atas,
 daftar schedule/database, kartu bait, editor, preview/live, dan strip

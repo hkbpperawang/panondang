@@ -2,7 +2,8 @@
   "$schema": "https://schema.tauri.app/config/2",
   "app": {
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com"
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'",
+      "freezePrototype": true
     },
     "windows": [
       {
@@ -37,7 +38,7 @@
   },
   "identifier": "org.panondang.desktop",
   "productName": "Panondang",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU3NTMwMEIzMjFBRDY1MUQKUldRZFphMGhzd0JUVjJ1QVdubmdYM2YyYW5Rc3FEL094MHBqZXZLQzcxbDQ3cFk0WlF2cmJ1NVYK",

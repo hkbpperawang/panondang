@@ -20,6 +20,15 @@ const fallbackLive = {
   input_device_id: null
 };
 
+
+const THEMES = ["navy", "emerald", "maroon", "dawn", "contrast"];
+const MEDIA_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp", "video/mp4", "video/webm"];
+function safeMedia(mediaType, mediaData) {
+  return MEDIA_TYPES.includes(mediaType) && typeof mediaData === "string" &&
+    mediaData.length <= 36 * 1024 * 1024 &&
+    mediaData.startsWith(`data:${mediaType};base64,`);
+}
+
 let inputStream = null;
 let inputDeviceId = null;
 
@@ -63,13 +72,13 @@ async function paint(live) {
     return;
   }
 
-  if (current.media_data && current.media_type?.startsWith("image/")) {
+  if (mediaOk && current.media_type.startsWith("image/")) {
     const image = document.createElement("img");
     image.className = "media";
     image.src = current.media_data;
     image.alt = "";
     screen.append(image);
-  } else if (current.media_data && current.media_type?.startsWith("video/")) {
+  } else if (mediaOk && current.media_type.startsWith("video/")) {
     const video = document.createElement("video");
     video.className = "media";
     video.src = current.media_data;

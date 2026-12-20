@@ -109,6 +109,103 @@ const sampleState = () => ({
   live: null
 });
 
+
+// --- Keamanan impor (Alpha 0.2.5) ---
+// Semua berkas dari luar (backup, paket katalog, media) dianggap tidak
+// tepercaya: batasi ukuran, periksa struktur, dan hanya terima jenis media
+// yang aman ditampilkan. Teks selalu dirender lewat textContent.
+const LIMITS = {
+  backupBytes: 64 * 1024 * 1024,
+  catalogueBytes: 64 * 1024 * 1024,
+  mediaBytes: 25 * 1024 * 1024,
+  scheduleItems: 500,
+  slidesPerItem: 200,
+  groups: 100,
+  databaseItems: 5000,
+  collections: 50,
+  catalogueSongs: 20000,
+  versesPerSong: 100,
+  linesPerVerse: 50,
+  titleChars: 300,
+  labelChars: 120,
+  textChars: 20000,
+  mediaDataChars: 36 * 1024 * 1024
+};
+const THEMES = ["navy", "emerald", "maroon", "dawn", "contrast"];
+const MEDIA_TYPES = [
+  "image/png", "image/jpeg", "image/gif", "image/webp",
+  "video/mp4", "video/webm",
+  "audio/mpeg", "audio/ogg", "audio/wav", "audio/mp4", "audio/x-m4a"
+];
+const isText = (value, max) => typeof value === "string" && value.length <= max;
+function safeTheme(theme) { return THEMES.includes(theme) ? theme : "navy"; }
+function safeFontScale(value) {
+  const number = Number(value);
+  return Number.isFinite(number) ? Math.min(140, Math.max(70, number)) : 100;
+}
+function safeMedia(mediaType, mediaData) {
+  if (!MEDIA_TYPES.includes(mediaType) || typeof mediaData !== "string") return false;
+  if (mediaData.length > LIMITS.mediaDataChars) return false;
+  return mediaData.startsWith(`data:${mediaType};base64,`);
+}
+function validateSlide(slide) {
+  if (!slide || typeof slide !== "object") throw new Error("Slide tidak valid");
+  if (!isText(slide.label ?? "", LIMITS.labelChars)) throw new Error("Label slide terlalu panjang");
+  if (!isText(slide.text ?? "", LIMITS.textChars)) throw new Error("Isi slide terlalu panjang");
+  if (slide.mediaData != null && !safeMedia(slide.mediaType, slide.mediaData)) {
+    throw new Error("Media pada slide tidak didukung atau tidak aman");
+  }
+}
+function validateSlides(slides, allowEmpty = false) {
+  if (!Array.isArray(slides) || (!allowEmpty && !slides.length) || slides.length > LIMITS.slidesPerItem) {
+    throw new Error("Jumlah slide tidak valid");
+  }
+  slides.forEach(validateSlide);
+}
+function validateStateShape(parsed) {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("Format backup tidak dikenal");
+  }
+  if (parsed.version != null && ![1, 2].includes(parsed.version)) {
+    throw new Error("Versi backup belum didukung");
+  }
+  const items = parsed.schedule?.items;
+  if (!Array.isArray(items) || !items.length || items.length > LIMITS.scheduleItems) {
+    throw new Error("Schedule pada backup tidak valid");
+  }
+  if (!isText(parsed.schedule.name ?? "", LIMITS.titleChars)) throw new Error("Nama schedule terlalu panjang");
+  for (const item of items) {
+    if (!item || typeof item !== "object") throw new Error("Item schedule tidak valid");
+    if (!isText(item.id ?? "", LIMITS.labelChars) || !isText(item.kind ?? "", LIMITS.labelChars) ||
+        !isText(item.title ?? "", LIMITS.titleChars)) throw new Error("Item schedule terlalu panjang");
+    validateSlides(item.slides);
+    if (item.overrideSlides != null) validateSlides(item.overrideSlides);
+    if (item.selectedSlideIndexes != null &&
+        (!Array.isArray(item.selectedSlideIndexes) ||
+         item.selectedSlideIndexes.some((i) => !Number.isInteger(i) || i < 0 || i > LIMITS.slidesPerItem))) {
+      throw new Error("Pilihan bait pada backup tidak valid");
+    }
+  }
+  const groups = parsed.database?.groups;
+  if (groups != null) {
+    if (!Array.isArray(groups) || groups.length > LIMITS.groups) throw new Error("Database pada backup tidak valid");
+    let total = 0;
+    for (const group of groups) {
+      if (!group || !isText(group.id ?? "", LIMITS.labelChars) ||
+          !isText(group.name ?? "", LIMITS.titleChars) || !Array.isArray(group.items)) {
+        throw new Error("Grup database tidak valid");
+      }
+      total += group.items.length;
+      if (total > LIMITS.databaseItems) throw new Error("Isi database terlalu banyak");
+      for (const entry of group.items) {
+        if (!entry || !isText(entry.title ?? "", LIMITS.titleChars)) throw new Error("Isi database tidak valid");
+        validateSlides(entry.slides, true);
+      }
+    }
+  }
+  return parsed;
+}
+
 let state = sampleState();
 let saveTimer = null;
 let catalogue = null;
@@ -155,6 +252,10 @@ function migrateState(parsed) {
   const base = sampleState();
   const migrated = { ...base, ...parsed, version: 2 };
   migrated.settings = { ...base.settings, ...(parsed.settings || {}) };
+  migrated.settings.theme = safeTheme(migrated.settings.theme);
+  migrated.settings.fontScale = safeFontScale(migrated.settings.fontScale);
+  migrated.settings.churchName = isText(migrated.settings.churchName, LIMITS.titleChars)
+    ? migrated.settings.churchName : "";
   migrated.selected = { ...base.selected, ...(parsed.selected || {}) };
   if (!migrated.database?.groups?.length) migrated.database = sampleDatabase();
   if (!migrated.selectedGroupId) migrated.selectedGroupId = migrated.database.groups[0].id;
@@ -260,20 +361,21 @@ function makeLive(mode = "slide", extra = {}) {
 }
 
 function paintScreen(element, live) {
+  const mediaOk = safeMedia(live.media_type, live.media_data);
   element.className =
-    `screen theme-${live.theme || "navy"}` +
+    `screen theme-${safeTheme(live.theme)}` +
     (live.mode === "black" ? " black" : "") +
-    (live.media_data ? " has-media" : "");
-  element.style.setProperty("--font-scale", String((live.font_scale || 100) / 100));
+    (mediaOk ? " has-media" : "");
+  element.style.setProperty("--font-scale", String(safeFontScale(live.font_scale) / 100));
   element.replaceChildren();
 
-  if (live.media_data && live.media_type?.startsWith("image/")) {
+  if (mediaOk && live.media_type.startsWith("image/")) {
     const image = document.createElement("img");
     image.className = "media";
     image.src = live.media_data;
     image.alt = "";
     element.append(image);
-  } else if (live.media_data && live.media_type?.startsWith("video/")) {
+  } else if (mediaOk && live.media_type.startsWith("video/")) {
     const video = document.createElement("video");
     video.className = "media";
     video.src = live.media_data;
@@ -476,12 +578,12 @@ function databaseCard(group, entry) {
   const thumb = document.createElement("div");
   thumb.className = "thumb";
   const firstSlide = entry.slides?.[0];
-  if (firstSlide?.mediaData && firstSlide.mediaType?.startsWith("image/")) {
+  if (safeMedia(firstSlide?.mediaType, firstSlide?.mediaData) && firstSlide.mediaType.startsWith("image/")) {
     const image = document.createElement("img");
     image.src = firstSlide.mediaData;
     image.alt = "";
     thumb.append(image);
-  } else if (firstSlide?.mediaData && firstSlide.mediaType?.startsWith("video/")) {
+  } else if (safeMedia(firstSlide?.mediaType, firstSlide?.mediaData) && firstSlide.mediaType.startsWith("video/")) {
     const video = document.createElement("video");
     video.src = firstSlide.mediaData;
     video.muted = true;
@@ -682,7 +784,7 @@ function editDatabaseEntry(group, entry) {
 }
 
 function playAudio(entry) {
-  const slide = entry.slides?.find((item) => item.mediaData);
+  const slide = entry.slides?.find((item) => safeMedia(item.mediaType, item.mediaData) && item.mediaType.startsWith("audio/"));
   if (!slide) return;
   els.audioPlayer.src = slide.mediaData;
   els.audioTitle.textContent = entry.title;
@@ -847,8 +949,13 @@ function bindActions() {
   $("mediaFile").addEventListener("change", async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    if (file.size > 25 * 1024 * 1024) {
+    if (file.size > LIMITS.mediaBytes) {
       els.saveStatus.textContent = "Media lebih dari 25 MB belum didukung alpha";
+      event.target.value = "";
+      return;
+    }
+    if (!MEDIA_TYPES.includes(file.type)) {
+      els.saveStatus.textContent = "Jenis media tidak didukung (pakai PNG/JPG/GIF/WebP, MP4/WebM, atau MP3/OGG/WAV)";
       event.target.value = "";
       return;
     }
@@ -946,8 +1053,8 @@ function bindActions() {
     const file = event.target.files?.[0];
     if (!file) return;
     try {
-      const imported = JSON.parse(await file.text());
-      if (!imported?.schedule?.items?.length) throw new Error("Format backup tidak dikenal");
+      if (file.size > LIMITS.backupBytes) throw new Error("Berkas backup terlalu besar");
+      const imported = validateStateShape(JSON.parse(await file.text()));
       state = migrateState(imported);
       render();
       await saveNow();
@@ -984,14 +1091,34 @@ function validateCatalogue(pack) {
   if (pack?.format !== "panondang-catalogue" || pack?.version !== 1) {
     throw new Error("Format paket katalog tidak dikenal");
   }
-  if (!Array.isArray(pack.collections) || !pack.collections.length) {
-    throw new Error("Paket katalog tidak berisi koleksi");
+  if (!Array.isArray(pack.collections) || !pack.collections.length ||
+      pack.collections.length > LIMITS.collections) {
+    throw new Error("Paket katalog tidak berisi koleksi yang valid");
   }
+  let totalSongs = 0;
   for (const collection of pack.collections) {
-    if (!Array.isArray(collection.songs)) throw new Error("Koleksi katalog tidak valid");
+    if (!collection || !isText(collection.id, LIMITS.labelChars) ||
+        !isText(collection.name, LIMITS.titleChars) ||
+        !isText(collection.short, LIMITS.labelChars) ||
+        !Array.isArray(collection.songs)) {
+      throw new Error("Koleksi katalog tidak valid");
+    }
+    totalSongs += collection.songs.length;
+    if (totalSongs > LIMITS.catalogueSongs) throw new Error("Paket katalog terlalu besar");
     for (const song of collection.songs) {
-      if (!song.number || !song.title || !Array.isArray(song.verses) || !song.verses.length) {
+      if (!song || !isText(song.id, LIMITS.labelChars) ||
+          !isText(song.number, LIMITS.labelChars) || !song.number ||
+          !isText(song.title, LIMITS.titleChars) || !song.title ||
+          !Array.isArray(song.verses) || !song.verses.length ||
+          song.verses.length > LIMITS.versesPerSong) {
         throw new Error("Lagu katalog tidak valid");
+      }
+      for (const verse of song.verses) {
+        if (!verse || !Array.isArray(verse.lines) || !verse.lines.length ||
+            verse.lines.length > LIMITS.linesPerVerse ||
+            verse.lines.some((line) => !isText(line, LIMITS.textChars))) {
+          throw new Error("Bait katalog tidak valid");
+        }
       }
     }
   }
@@ -1229,6 +1356,7 @@ function bindCatalogue() {
     const file = event.target.files?.[0];
     if (!file) return;
     try {
+      if (file.size > LIMITS.catalogueBytes) throw new Error("Paket katalog terlalu besar");
       els.catalogueStatus.textContent = "Mengimpor katalog ke PC ini…";
       const json = await file.text();
       const pack = JSON.parse(json);
@@ -1251,7 +1379,10 @@ function bindCatalogue() {
 
 async function refreshInputs(requestPermission = false) {
   if (!navigator.mediaDevices?.enumerateDevices) {
-    els.inputDevice.innerHTML = '<option value="">Input kamera tidak didukung</option>';
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "Input kamera tidak didukung";
+    els.inputDevice.replaceChildren(option);
     return;
   }
   try {
@@ -1277,7 +1408,10 @@ async function refreshInputs(requestPermission = false) {
     });
   } catch (error) {
     console.error(error);
-    els.inputDevice.innerHTML = '<option value="">Izin kamera belum diberikan</option>';
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "Izin kamera belum diberikan";
+    els.inputDevice.replaceChildren(option);
   }
 }
 
@@ -1330,7 +1464,7 @@ async function loadState() {
       : localStorage.getItem("panondang-state");
     if (json) {
       const parsed = JSON.parse(json);
-      if (parsed?.schedule?.items?.length) state = migrateState(parsed);
+      if (parsed?.schedule?.items?.length) state = migrateState(validateStateShape(parsed));
     }
   } catch (error) {
     console.error(error);

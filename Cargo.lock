@@ -2139,7 +2139,7 @@ dependencies = [
 
 [[package]]
 name = "panondang"
-version = "0.2.4"
+version = "0.2.5"
 dependencies = [
  "panondang-core",
  "serde",
@@ -2152,7 +2152,7 @@ dependencies = [
 
 [[package]]
 name = "panondang-core"
-version = "0.2.4"
+version = "0.2.5"
 dependencies = [
  "serde",
  "serde_json",

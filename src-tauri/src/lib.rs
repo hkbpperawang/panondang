@@ -1,5 +1,6 @@
 use panondang_core::{CataloguePack, LiveState, Schedule};
 use std::fs;
+use std::io::Write;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
@@ -8,6 +9,46 @@ use tauri_plugin_updater::UpdaterExt;
 
 #[derive(Default)]
 struct LiveStore(Mutex<Option<LiveState>>);
+
+/// Batas berkas lokal (state + media data URL, paket katalog).
+const MAX_LOCAL_FILE_BYTES: u64 = 64 * 1024 * 1024;
+
+fn check_size(json: &str, what: &str) -> Result<(), String> {
+    if json.len() as u64 > MAX_LOCAL_FILE_BYTES {
+        return Err(format!("{what} terlalu besar"));
+    }
+    Ok(())
+}
+
+fn read_limited(path: &PathBuf, what: &str) -> Result<Option<String>, String> {
+    if !path.exists() {
+        return Ok(None);
+    }
+    let size = fs::metadata(path)
+        .map_err(|error| format!("{what} tidak dapat dibaca: {error}"))?
+        .len();
+    if size > MAX_LOCAL_FILE_BYTES {
+        return Err(format!("{what} terlalu besar"));
+    }
+    fs::read_to_string(path)
+        .map(Some)
+        .map_err(|error| format!("{what} tidak dapat dibaca: {error}"))
+}
+
+/// Tulis atomik: berkas sementara + fsync + rename, supaya mati listrik
+/// di tengah simpan tidak merusak data gereja yang lama.
+fn write_atomic(path: &PathBuf, contents: &str, what: &str) -> Result<(), String> {
+    let temporary = path.with_extension("json.tmp");
+    {
+        let mut file = fs::File::create(&temporary)
+            .map_err(|error| format!("{what} tidak dapat ditulis: {error}"))?;
+        file.write_all(contents.as_bytes())
+            .map_err(|error| format!("{what} tidak dapat ditulis: {error}"))?;
+        file.sync_all()
+            .map_err(|error| format!("{what} tidak dapat ditulis: {error}"))?;
+    }
+    fs::rename(&temporary, path).map_err(|error| format!("{what} tidak dapat disimpan: {error}"))
+}
 
 fn catalogue_file(app: &AppHandle) -> Result<PathBuf, String> {
     let dir = app
@@ -33,12 +74,7 @@ fn state_file(app: &AppHandle) -> Result<PathBuf, String> {
 #[tauri::command]
 fn load_state(app: AppHandle) -> Result<Option<String>, String> {
     let path = state_file(&app)?;
-    if !path.exists() {
-        return Ok(None);
-    }
-    fs::read_to_string(&path)
-        .map(Some)
-        .map_err(|error| format!("State lokal tidak dapat dibaca: {error}"))
+    read_limited(&path, "State lokal")
 }
 
 /// Simpan state lokal gereja secara atomik.
@@ -47,6 +83,7 @@ fn load_state(app: AppHandle) -> Result<Option<String>, String> {
 /// data aplikasi pada PC gereja.
 #[tauri::command]
 fn save_state(app: AppHandle, state_json: String) -> Result<(), String> {
+    check_size(&state_json, "State lokal")?;
     let value: serde_json::Value = serde_json::from_str(&state_json)
         .map_err(|error| format!("State tidak valid: {error}"))?;
 
@@ -57,39 +94,27 @@ fn save_state(app: AppHandle, state_json: String) -> Result<(), String> {
     }
 
     let path = state_file(&app)?;
-    let temporary = path.with_extension("json.tmp");
-    fs::write(&temporary, state_json)
-        .map_err(|error| format!("State lokal tidak dapat ditulis: {error}"))?;
-    fs::rename(&temporary, &path)
-        .map_err(|error| format!("State lokal tidak dapat disimpan: {error}"))
+    write_atomic(&path, &state_json, "State lokal")
 }
 
 /// Muat paket katalog lagu yang sebelumnya diimpor ke PC gereja.
 #[tauri::command]
 fn load_catalogue(app: AppHandle) -> Result<Option<String>, String> {
     let path = catalogue_file(&app)?;
-    if !path.exists() {
-        return Ok(None);
-    }
-    fs::read_to_string(&path)
-        .map(Some)
-        .map_err(|error| format!("Katalog lagu tidak dapat dibaca: {error}"))
+    read_limited(&path, "Katalog lagu")
 }
 
 /// Simpan paket katalog lagu secara lokal setelah divalidasi.
 #[tauri::command]
 fn save_catalogue(app: AppHandle, catalogue_json: String) -> Result<usize, String> {
+    check_size(&catalogue_json, "Paket katalog")?;
     let pack: CataloguePack = serde_json::from_str(&catalogue_json)
         .map_err(|error| format!("Paket katalog tidak valid: {error}"))?;
     pack.validate()?;
     let count = pack.song_count();
 
     let path = catalogue_file(&app)?;
-    let temporary = path.with_extension("json.tmp");
-    fs::write(&temporary, catalogue_json)
-        .map_err(|error| format!("Katalog lagu tidak dapat ditulis: {error}"))?;
-    fs::rename(&temporary, &path)
-        .map_err(|error| format!("Katalog lagu tidak dapat disimpan: {error}"))?;
+    write_atomic(&path, &catalogue_json, "Katalog lagu")?;
     Ok(count)
 }
 
@@ -122,6 +147,7 @@ fn publish_live(
     store: State<'_, LiveStore>,
     live: LiveState,
 ) -> Result<(), String> {
+    live.validate()?;
     {
         let mut current = store
             .0

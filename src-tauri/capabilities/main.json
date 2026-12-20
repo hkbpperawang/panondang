@@ -1,0 +1,19 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "description": "Izin jendela operator: event, jendela output, updater bertanda tangan, restart setelah update",
+  "identifier": "main",
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-emit",
+    "core:event:allow-unlisten",
+    "core:window:allow-show",
+    "core:window:allow-set-focus",
+    "core:window:allow-close",
+    "core:window:allow-set-fullscreen",
+    "updater:default",
+    "process:allow-restart"
+  ],
+  "windows": [
+    "main"
+  ]
+}

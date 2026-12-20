@@ -54,6 +54,68 @@ pub struct LiveState {
     pub input_device_id: Option<String>,
 }
 
+/// Batas keamanan untuk data yang berasal dari berkas impor.
+/// Angka ini jauh di atas kebutuhan ibadah nyata, tetapi mencegah berkas
+/// rusak/jahat membuat aplikasi kehabisan memori.
+pub const MAX_SCHEDULE_ITEMS: usize = 500;
+pub const MAX_SLIDES_PER_ITEM: usize = 200;
+pub const MAX_TITLE_CHARS: usize = 300;
+pub const MAX_LABEL_CHARS: usize = 120;
+pub const MAX_TEXT_CHARS: usize = 20_000;
+pub const MAX_COLLECTIONS: usize = 50;
+pub const MAX_CATALOGUE_SONGS: usize = 20_000;
+pub const MAX_VERSES_PER_SONG: usize = 100;
+pub const MAX_LINES_PER_VERSE: usize = 50;
+pub const MAX_MEDIA_DATA_CHARS: usize = 36 * 1024 * 1024;
+pub const ALLOWED_THEMES: [&str; 5] = ["navy", "emerald", "maroon", "dawn", "contrast"];
+pub const ALLOWED_MEDIA_TYPES: [&str; 11] = [
+    "image/png", "image/jpeg", "image/gif", "image/webp",
+    "video/mp4", "video/webm",
+    "audio/mpeg", "audio/ogg", "audio/wav", "audio/mp4", "audio/x-m4a",
+];
+
+fn too_long(value: &str, max: usize) -> bool {
+    value.chars().count() > max
+}
+
+impl LiveState {
+    /// Periksa tampilan live sebelum diteruskan ke jendela output.
+    pub fn validate(&self) -> Result<(), String> {
+        if !ALLOWED_THEMES.contains(&self.theme.as_str()) {
+            return Err("Tema tampilan tidak dikenal".to_string());
+        }
+        if !(70..=140).contains(&self.font_scale) {
+            return Err("Ukuran huruf di luar batas aman".to_string());
+        }
+        if too_long(&self.kind, MAX_LABEL_CHARS)
+            || too_long(&self.title, MAX_TITLE_CHARS)
+            || too_long(&self.label, MAX_LABEL_CHARS)
+            || too_long(&self.text, MAX_TEXT_CHARS)
+            || too_long(&self.church_name, MAX_TITLE_CHARS)
+        {
+            return Err("Teks tampilan terlalu panjang".to_string());
+        }
+        match (&self.media_type, &self.media_data) {
+            (None, None) => {}
+            (Some(media_type), Some(media_data)) => {
+                if !ALLOWED_MEDIA_TYPES.contains(&media_type.as_str())
+                    || media_data.len() > MAX_MEDIA_DATA_CHARS
+                    || !media_data.starts_with(&format!("data:{media_type};base64,"))
+                {
+                    return Err("Media tampilan tidak didukung atau tidak aman".to_string());
+                }
+            }
+            _ => return Err("Media tampilan tidak lengkap".to_string()),
+        }
+        if let Some(device_id) = &self.input_device_id {
+            if too_long(device_id, MAX_LABEL_CHARS) {
+                return Err("ID perangkat input terlalu panjang".to_string());
+            }
+        }
+        Ok(())
+    }
+}
+
 impl Schedule {
     /// Jumlah seluruh slide dari semua item.
     pub fn slide_count(&self) -> usize {
@@ -99,22 +161,31 @@ impl Schedule {
         if self.name.trim().is_empty() {
             return Err("Nama schedule tidak boleh kosong".to_string());
         }
-        if self.items.is_empty() {
-            return Err("Schedule harus memiliki minimal satu item".to_string());
+        if self.items.is_empty() || self.items.len() > MAX_SCHEDULE_ITEMS {
+            return Err("Jumlah item schedule tidak valid".to_string());
+        }
+        if too_long(&self.name, MAX_TITLE_CHARS) {
+            return Err("Nama schedule terlalu panjang".to_string());
         }
         for item in &self.items {
             if item.id.trim().is_empty() || item.title.trim().is_empty() {
                 return Err("Setiap item harus memiliki id dan judul".to_string());
             }
-            if item.slides.is_empty() {
-                return Err(format!("Item '{}' belum memiliki slide", item.title));
+            if too_long(&item.id, MAX_LABEL_CHARS)
+                || too_long(&item.kind, MAX_LABEL_CHARS)
+                || too_long(&item.title, MAX_TITLE_CHARS)
+            {
+                return Err("Item schedule terlalu panjang".to_string());
+            }
+            if item.slides.is_empty() || item.slides.len() > MAX_SLIDES_PER_ITEM {
+                return Err(format!("Jumlah slide item '{}' tidak valid", item.title));
             }
             for slide in &item.slides {
-                if slide.text.trim().is_empty() {
-                    return Err(format!(
-                        "Slide '{}' pada item '{}' masih kosong",
-                        slide.label, item.title
-                    ));
+                // Teks boleh kosong untuk slide media (background/musik).
+                if too_long(&slide.label, MAX_LABEL_CHARS)
+                    || too_long(&slide.text, MAX_TEXT_CHARS)
+                {
+                    return Err("Slide schedule terlalu panjang".to_string());
                 }
             }
         }
@@ -266,10 +337,20 @@ impl CataloguePack {
         if self.version != 1 {
             return Err(format!("Versi paket katalog {} belum didukung", self.version));
         }
-        if self.collections.is_empty() || self.song_count() == 0 {
-            return Err("Paket katalog tidak berisi lagu".to_string());
+        if self.collections.is_empty()
+            || self.collections.len() > MAX_COLLECTIONS
+            || self.song_count() == 0
+            || self.song_count() > MAX_CATALOGUE_SONGS
+        {
+            return Err("Paket katalog tidak berisi lagu yang valid".to_string());
         }
         for collection in &self.collections {
+            if too_long(&collection.id, MAX_LABEL_CHARS)
+                || too_long(&collection.name, MAX_TITLE_CHARS)
+                || too_long(&collection.short, MAX_LABEL_CHARS)
+            {
+                return Err("Koleksi katalog terlalu panjang".to_string());
+            }
             for song in &collection.songs {
                 if song.number.trim().is_empty() || song.title.trim().is_empty() {
                     return Err(format!(
@@ -277,8 +358,19 @@ impl CataloguePack {
                         collection.short
                     ));
                 }
+                if too_long(&song.id, MAX_LABEL_CHARS)
+                    || too_long(&song.number, MAX_LABEL_CHARS)
+                    || too_long(&song.title, MAX_TITLE_CHARS)
+                {
+                    return Err("Lagu katalog terlalu panjang".to_string());
+                }
                 if song.verses.is_empty()
-                    || song.verses.iter().any(|verse| verse.lines.is_empty())
+                    || song.verses.len() > MAX_VERSES_PER_SONG
+                    || song.verses.iter().any(|verse| {
+                        verse.lines.is_empty()
+                            || verse.lines.len() > MAX_LINES_PER_VERSE
+                            || verse.lines.iter().any(|line| too_long(line, MAX_TEXT_CHARS))
+                    })
                 {
                     return Err(format!(
                         "Lagu {} {} tidak memiliki bait yang dapat dibaca",
@@ -364,5 +456,64 @@ mod catalogue_tests {
         assert_eq!(pack.song_count(), 1);
         assert_eq!(pack.search(Some("bn"), "bangkit", 10).len(), 1);
         assert_eq!(pack.search(Some("kj"), "bangkit", 10).len(), 0);
+    }
+}
+
+#[cfg(test)]
+mod security_tests {
+    use super::*;
+
+    fn live() -> LiveState {
+        LiveState {
+            mode: LiveMode::Slide,
+            item_index: 0,
+            slide_index: 0,
+            kind: "Nyanyian".to_string(),
+            title: "Contoh".to_string(),
+            label: "Bait 1".to_string(),
+            text: "Baris contoh".to_string(),
+            church_name: "Gereja".to_string(),
+            theme: "navy".to_string(),
+            font_scale: 100,
+            media_type: None,
+            media_data: None,
+            input_device_id: None,
+        }
+    }
+
+    #[test]
+    fn live_state_rejects_unknown_theme_and_unsafe_media() {
+        assert!(live().validate().is_ok());
+        let mut bad_theme = live();
+        bad_theme.theme = "navy evil".to_string();
+        assert!(bad_theme.validate().is_err());
+        let mut bad_media = live();
+        bad_media.media_type = Some("image/svg+xml".to_string());
+        bad_media.media_data = Some("data:image/svg+xml;base64,PHN2Zz4=".to_string());
+        assert!(bad_media.validate().is_err());
+        let mut remote_media = live();
+        remote_media.media_type = Some("image/png".to_string());
+        remote_media.media_data = Some("https://example.invalid/x.png".to_string());
+        assert!(remote_media.validate().is_err());
+        let mut ok_media = live();
+        ok_media.media_type = Some("image/png".to_string());
+        ok_media.media_data = Some("data:image/png;base64,iVBORw0KGgo=".to_string());
+        assert!(ok_media.validate().is_ok());
+    }
+
+    #[test]
+    fn schedule_rejects_oversized_text_but_allows_media_slide() {
+        let mut schedule = Schedule {
+            name: "Ibadah".to_string(),
+            items: vec![ScheduleItem {
+                id: "bg".to_string(),
+                kind: "Background".to_string(),
+                title: "Latar".to_string(),
+                slides: vec![Slide { label: "Background".to_string(), text: String::new() }],
+            }],
+        };
+        assert!(schedule.validate().is_ok());
+        schedule.items[0].slides[0].text = "x".repeat(MAX_TEXT_CHARS + 1);
+        assert!(schedule.validate().is_err());
     }
 }

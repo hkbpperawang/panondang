@@ -27,3 +27,12 @@ Thumbs.db
 
 # Generated app icons
 src-tauri/icons/
+
+# Kunci dan rahasia — tidak pernah masuk repo
+*.key
+*.pem
+*.p12
+*.pfx
+.tauri/
+panondang-katalog*.json
+*-katalog-lagu.json
